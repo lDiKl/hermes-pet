@@ -1,0 +1,11 @@
+[Unit]
+Description=Hermes pet broker (agent activity state for the Windows desktop pet)
+After=default.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/projects/hermes-pet/src/broker.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
