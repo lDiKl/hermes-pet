@@ -14,6 +14,8 @@ Endpoints:
 
 from __future__ import annotations
 
+from presence import live_sessions, session_tag
+
 import json
 import os
 import threading
@@ -51,10 +53,10 @@ def _state(now: float) -> dict:
             if ask_list:
                 first = ask_list[0]
                 out = {"state": "asking", "question": first["prompt"], "kind": first["kind"],
-                       "asks": [dict(a) for a in ask_list], "working": sorted(_turns)}
+                       "asks": [dict(a) for a in ask_list], "working": sorted({sid for _, sid in _turns})}
             elif _turns:
                 out = {"state": "working", "question": "", "kind": "", "asks": [],
-                       "working": sorted(_turns)}
+                       "working": sorted({sid for _, sid in _turns})}
             else:
                 out = {"state": "idle", "question": "", "kind": "", "asks": [], "working": []}
         out["updated"] = now
@@ -82,7 +84,24 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         now = time.time()
-        if self.path == "/health":
+        if self.path == "/sessions":
+            live = live_sessions()
+            with _lock:
+                _prune(now)
+                rows = []
+                for profile, sid in live:
+                    # Older loaded hooks omit the profile. Use those events only for an unambiguous ID.
+                    keys = {(profile, sid)}
+                    if sum(other == sid for _, other in live) == 1:
+                        keys.add(("", sid))
+                    asks = [a for a in _asks.values() if (a["profile"], a["session_id"]) in keys]
+                    first = min(asks, key=lambda a: a["ts"]) if asks else {}
+                    working = any(key in _turns for key in keys)
+                    rows.append({"profile": profile, "session_id": sid, "tag": session_tag(profile, sid),
+                                 "state": "asking" if asks else "working" if working else "idle",
+                                 "question": first.get("prompt", ""), "kind": first.get("kind", "")})
+            self._json(200, {"sessions": rows})
+        elif self.path == "/health":
             self._json(200, {"ok": True})
         elif self.path == "/state":
             self._json(200, _state(now))
@@ -108,17 +127,19 @@ class Handler(BaseHTTPRequestHandler):
             return
         etype = str(body.get("type") or "")
         sid = str(body.get("session_id") or "") or "unknown"
+        profile = str(body.get("profile") or "")
+        key = (profile, sid)
         with _lock:
             if etype in ("turn_start", "heartbeat"):
-                _turns[sid] = {"ts": now, "platform": str(body.get("platform") or "")}
+                _turns[key] = {"ts": now, "platform": str(body.get("platform") or "")}
             elif etype == "turn_end":
-                _turns.pop(sid, None)
+                _turns.pop(key, None)
             elif etype == "ask_open":
                 rid = str(body.get("request_id") or "") or f"{sid}-{int(now)}"
-                _asks[rid] = {"session_id": sid, "kind": str(body.get("kind") or "clarify"),
+                _asks[(profile, rid)] = {"profile": profile, "session_id": sid, "kind": str(body.get("kind") or "clarify"),
                               "prompt": str(body.get("prompt") or ""), "ts": now}
             elif etype == "ask_close":
-                _asks.pop(str(body.get("request_id") or ""), None)
+                _asks.pop((profile, str(body.get("request_id") or "")), None)
         self._json(200, {"ok": True})
 
     def log_message(self, fmt: str, *args) -> None:  # quiet: the pet polls every second

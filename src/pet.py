@@ -1,16 +1,11 @@
-"""Hermes desktop pet — Homelander walks your Windows desktop and shows agent state.
-
-Reads http://localhost:8645/state (hermes-pet-broker in WSL) once per second:
-  idle    -> stands idle
-  working -> walks back and forth along the bottom of the screen
-  asking  -> waits + shows a speech bubble with the agent's question
-
-Stdlib-only (tkinter). Drag with the left mouse button, right-click -> Exit.
-"""
-
+"""Windows desktop companions for open Hermes terminal conversations."""
 import json
 import os
-import textwrap
+import subprocess
+from tkinter import messagebox
+import time
+from pathlib import Path
+from tkinter.scrolledtext import ScrolledText
 import urllib.request
 
 import tkinter as tk
@@ -25,20 +20,26 @@ except Exception:
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "assets")
-BROKER_URL = os.environ.get("HERMES_PET_BROKER", "http://localhost:8645") + "/state"
+BROKER_URL = os.environ.get("HERMES_PET_BROKER", "http://localhost:8645") + "/sessions"
 FW, FH = 120, 130
 TRANSPARENT = "#010203"
 TICK_MS = 183          # 1100ms loop / 6 frames
 POLL_MS = 1000
-WALK_STEP = 22         # px per tick while working
+WALK_STEP = 4         # px per tick while working
 TASKBAR_GAP = 56
 
 KIND_TITLES = {"clarify": "❓", "approval": "🔐", "sudo": "🔑"}
 
 
 class Pet:
-    def __init__(self) -> None:
-        self.root = tk.Tk()
+    def __init__(self, desktop, frames, session, slot):
+        self.root = tk.Toplevel(desktop)
+        self.hidden = False
+        self.slot = slot
+        self.profile = session["profile"]
+        self.sid = session["session_id"]
+        self.label = self.profile + " · " + session["tag"]
+        self.frames = frames
         self.root.overrideredirect(True)
         self.root.attributes("-topmost", True)
         self.root.configure(bg=TRANSPARENT)
@@ -48,19 +49,26 @@ class Pet:
             pass
         self.sw = self.root.winfo_screenwidth()
         self.sh = self.root.winfo_screenheight()
-        self.x = (self.sw - FW) // 2
-        self.y = self.sh - FH - TASKBAR_GAP
+        self.width = max(FW, len(self.label) * 9 + 12)
+        self.x = min(slot % max(1, self.sw // (self.width + 30)) * (self.width + 30), self.sw - self.width)
+        self.y = self.sh - FH - TASKBAR_GAP - (slot // max(1, self.sw // (self.width + 30))) * (FH + 34)
+        self.y = max(0, self.y)
+        self.walk_origin = self.x
         self._place()
 
         self.canvas = tk.Canvas(self.root, width=FW, height=FH, bg=TRANSPARENT, highlightthickness=0)
         self.canvas.pack()
         self.img_id = self.canvas.create_image(0, 0, anchor="nw")
 
-        self.frames = {}
-        for name in ("idle", "rright", "rleft", "waiting", "running"):
-            self.frames[name] = [
-                tk.PhotoImage(file=os.path.join(ASSETS, f"{name}_{i}.png")) for i in range(6)
-            ]
+        self.badge = tk.Label(self.root, text=self.label, fg="white", bg="#26364a",
+                              font=("Segoe UI", 9, "bold"))
+        self.badge.pack(fill="x")
+        self.last_state = None
+        self.transition_until = 0
+        self.preview = ""
+        self.preview_until = 0
+        self.current_animation = ""
+        self.displayed_text = None
 
         self.state = "idle"
         self.kind = ""
@@ -68,72 +76,102 @@ class Pet:
         self.direction = 1
         self.frame_i = 0
         self._drag = None
+        self.chat_menu = tk.Menu(self.root, tearoff=0)
 
         self.bubble = tk.Toplevel(self.root)
         self.bubble.overrideredirect(True)
         self.bubble.attributes("-topmost", True)
-        self.bubble_lbl = tk.Label(
+        self.bubble_lbl = ScrolledText(
             self.bubble, bg="#fffbe8", fg="#222", font=("Segoe UI", 10),
-            justify="left", padx=10, pady=7, wraplength=320,
+            width=44, height=2, wrap="word", padx=10, pady=7, state="disabled",
         )
         self.bubble_lbl.pack()
         self.bubble.withdraw()
 
         self.canvas.bind("<ButtonPress-1>", self._drag_start)
+        self.canvas.bind("<ButtonRelease-1>", self._release)
         self.canvas.bind("<B1-Motion>", self._drag_move)
         menu = tk.Menu(self.root, tearoff=0)
-        menu.add_command(label="Выход", command=self.root.destroy)
+        animations = tk.Menu(menu, tearoff=0)
+        for name in self.frames:
+            animations.add_command(label=name, command=lambda n=name: self._preview(n))
+        menu.add_cascade(label="Анимации", menu=animations)
+        menu.add_command(label="Завершить приложение питомцев", command=desktop.destroy)
         self.canvas.bind("<Button-3>", lambda e: menu.tk_popup(e.x_root, e.y_root))
 
-        self._poll()
+        self.update(session)
         self._tick()
 
     # --- placement / dragging -------------------------------------------------
     def _place(self) -> None:
-        self.root.geometry(f"{FW}x{FH}+{int(self.x)}+{int(self.y)}")
+        self.root.geometry(f"{self.width}x{FH + 22}+{int(self.x)}+{int(self.y)}")
+
+    def _preview(self, name):
+        self.preview = name
+        self.preview_until = time.monotonic() + 3
 
     def _drag_start(self, e) -> None:
+        self._press = (e.x_root, e.y_root)
+        self._moved = False
         self._drag = (e.x_root - self.x, e.y_root - self.y)
 
     def _drag_move(self, e) -> None:
         if self._drag:
-            self.x = max(0, min(self.sw - FW, e.x_root - self._drag[0]))
-            self.y = max(0, min(self.sh - FH, e.y_root - self._drag[1]))
+            if max(abs(e.x_root - self._press[0]), abs(e.y_root - self._press[1])) >= 5:
+                self._moved = True
+            if not self._moved:
+                return
+            self.x = max(0, min(self.sw - self.width, e.x_root - self._drag[0]))
+            self.y = max(0, min(self.sh - FH - 22, e.y_root - self._drag[1]))
             self._place()
 
-    # --- broker polling -------------------------------------------------------
-    def _poll(self) -> None:
+    def _release(self, e):
+        if self._drag is None:
+            return
+        self._drag = None
+        if self._moved:
+            self.walk_origin = self.x
+            return
+        menu = self.chat_menu
+        menu.delete(0, "end")
+        menu.add_command(label="Продолжить этот чат", command=lambda: self._chat("chat", "--resume", self.sid))
+        menu.add_command(label="Другие разговоры…", command=lambda: self._chat("sessions", "browse"))
+        menu.add_command(label="Начать новый чат", command=lambda: self._chat("chat"))
         try:
-            with urllib.request.urlopen(BROKER_URL, timeout=0.8) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            self.state = str(data.get("state") or "idle")
-            self.kind = str(data.get("kind") or "")
-            self.question = str(data.get("question") or "")
-        except Exception:
-            self.state, self.kind, self.question = "idle", "", ""
-        self._debug_report()
-        self.root.after(POLL_MS, self._poll)
+            menu.tk_popup(e.x_root, e.y_root)
+        finally:
+            menu.grab_release()
 
-    def _debug_report(self) -> None:
+    def _chat(self, *args):
+        distro = os.environ.get("HERMES_PET_DISTRO", "Ubuntu-MAX")
+        cli = os.environ.get("HERMES_PET_CLI", "/home/dmytro/.local/bin/hermes")
         try:
-            import time
-            with open(os.path.join(HERE, "pet-pos.json"), "w", encoding="utf-8") as fh:
-                json.dump({"x": self.x, "y": self.y, "state": self.state,
-                           "kind": self.kind, "screen": [self.sw, self.sh],
-                           "bubble": bool(self.bubble.winfo_viewable()), "ts": time.time()}, fh)
-        except Exception:
-            pass
+            subprocess.Popen(
+                ["wsl.exe", "-d", distro, "--cd", "~", "--exec", cli, "-p", self.profile, *args],
+                creationflags=subprocess.CREATE_NEW_CONSOLE,
+            )
+        except OSError as exc:
+            messagebox.showerror("Hermes", str(exc), parent=self.root)
+
+    def update(self, session):
+        self.state = session["state"]
+        self.kind = session.get("kind", "")
+        self.question = session.get("question", "")
 
     # --- speech bubble --------------------------------------------------------
     def _bubble_show(self) -> None:
         icon = KIND_TITLES.get(self.kind, "❓")
         text = (self.question or "Hermes ждёт тебя в терминале.").strip()
-        if len(text) > 140:
-            text = text[:137] + "..."
-        lines = []
-        for para in text.splitlines() or [""]:
-            lines.extend(textwrap.wrap(para, 42) or [""])
-        self.bubble_lbl.config(text=icon + " " + "\n".join(lines[:5]))
+        message = self.label + "\n" + icon + " " + text
+        if message != self.displayed_text:
+            self.displayed_text = message
+            box = self.bubble_lbl
+            box.configure(state="normal")
+            box.delete("1.0", "end")
+            box.insert("1.0", message)
+            lines = sum(max(1, (len(line) + 35) // 36) for line in message.splitlines())
+            box.configure(state="disabled", height=min(lines, 8))
+            box.yview_moveto(0)
         self.bubble.deiconify()
         self.bubble.update_idletasks()
         bw = self.bubble.winfo_reqwidth()
@@ -150,31 +188,195 @@ class Pet:
 
     # --- animation ------------------------------------------------------------
     def _tick(self) -> None:
-        self.frame_i = (self.frame_i + 1) % 6
+        now = time.monotonic()
+        if self.state != self.last_state:
+            self.transition_until = now + 1.6
+            previous = self.last_state
+            self.last_state = self.state
+            self.idle_animation = "jumping" if previous == "working" else "waving" if previous is None else "idle"
         if self.state == "asking":
-            frames = self.frames["waiting"]
-            self._bubble_show()
+            name = "review" if self.kind == "approval" else "waiting"
+            if not self.hidden:
+                self._bubble_show()
         else:
             self._bubble_hide()
-            if self.state == "working":
+            if now < self.preview_until:
+                name = self.preview
+            elif self.state == "offline":
+                name = "failed"
+            elif self.state == "working" and now < self.transition_until:
+                name = "running"
+            elif self.state == "working":
                 self.x += self.direction * WALK_STEP
-                if self.x <= 0:
-                    self.x, self.direction = 0, 1
-                elif self.x >= self.sw - FW:
-                    self.x, self.direction = self.sw - FW, -1
-                frames = self.frames["rright" if self.direction > 0 else "rleft"]
+                left = max(0, self.walk_origin - 12)
+                right = min(self.sw - self.width, self.walk_origin + 12)
+                if self.x <= left:
+                    self.x, self.direction = left, 1
+                elif self.x >= right:
+                    self.x, self.direction = right, -1
+                name = "rright" if self.direction > 0 else "rleft"
                 self._place()
             else:
-                frames = self.frames["idle"]
+                name = self.idle_animation if now < self.transition_until else "idle"
+        frames = self.frames.get(name) or self.frames["idle"]
+        self.frame_i = (self.frame_i + 1) % len(frames) if name == self.current_animation else 0
+        self.current_animation = name
         try:
             self.canvas.itemconfig(self.img_id, image=frames[self.frame_i % len(frames)])
         except Exception:
             pass
         self.root.after(TICK_MS, self._tick)
 
-    def run(self) -> None:
-        self.root.mainloop()
+
+class Desktop:
+    def __init__(self):
+        self.root = tk.Tk()
+        self.root.withdraw()
+        self.hidden = False
+        self.tray = None
+        self.pets = {}
+        self.images = {}
+        self.skin_worker = None
+        self.retry_after = 0
+        self.assignment_path = Path(HERE, "session-skins.json")
+        try:
+            self.saved = json.loads(self.assignment_path.read_text(encoding="utf-8"))
+            if not isinstance(self.saved, dict):
+                self.saved = {}
+        except (OSError, ValueError):
+            self.saved = {}
+        self.offline_since = None
+        self.last_report = None
+        self.poll()
+
+    def _images(self, slug):
+        if slug not in self.images:
+            frames = {}
+            folder = Path(HERE, "pets", slug, "frames") if slug else Path(ASSETS)
+            for path in sorted(folder.glob("*_*.png")):
+                name, _, index = path.stem.rpartition("_")
+                if index.isdigit():
+                    frames.setdefault(name, []).append(tk.PhotoImage(master=self.root, file=str(path)))
+            if not frames.get("idle"):
+                raise ValueError(f"No idle animation: {folder}")
+            self.images[slug] = frames
+        return self.images[slug]
+
+    def _replenish(self, count):
+        if self.skin_worker and self.skin_worker.poll() is None:
+            return
+        if time.monotonic() < self.retry_after:
+            return
+        self.retry_after = time.monotonic() + 60
+        distro = os.environ.get("HERMES_PET_DISTRO", "Ubuntu-MAX")
+        script = os.environ.get("HERMES_PET_FILL", "/home/dmytro/projects/hermes-pet/scripts/fill-skins.py")
+        try:
+            self.skin_worker = subprocess.Popen(
+                ["wsl.exe", "-d", distro, "--exec", "/usr/bin/python3", script, str(count)],
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+        except OSError:
+            pass
+
+    def sync(self, rows):
+        sessions = {(row["profile"], row["session_id"]): row for row in rows}
+        for key in self.pets.keys() - sessions.keys():
+            self.pets.pop(key).root.destroy()
+        slots = {pet.slot for pet in self.pets.values()}
+        available = sorted(p.parent.parent.name for p in Path(HERE, "pets").glob("*/frames/idle_0.png"))
+        try:
+            primary = Path(HERE, "primary-skin.txt").read_text(encoding="utf-8").strip()
+        except OSError:
+            primary = "orbitron"
+        available.sort(key=lambda name: name != primary)
+        used = {p.skin for p in self.pets.values() if p.skin}
+        free = [name for name in available if name not in used]
+        # Restore surviving conversations before allocating their skins to newcomers.
+        ordered = sorted(sessions, key=lambda key: self.saved.get("/".join(key)) not in free)
+        for key in ordered:
+            row = sessions[key]
+            pet = self.pets.get(key)
+            if pet and pet.skin:
+                pet.update(row)
+                continue
+            preferred = self.saved.get("/".join(key))
+            skin = preferred if preferred in free else next(iter(free), "")
+            if skin:
+                free.remove(skin)
+            if pet:
+                if skin:
+                    pet.frames = self._images(skin)
+                pet.update(row)
+            else:
+                slot = next(i for i in range(len(slots) + 1) if i not in slots)
+                slots.add(slot)
+                pet = self.pets[key] = Pet(self.root, self._images(skin), row, slot)
+            pet.skin = skin
+            if self.hidden:
+                self.set_visibility(pet)
+        if len(available) < len(sessions):
+            self._replenish(len(sessions))
+        assignments = {"/".join(key): p.skin for key, p in self.pets.items() if p.skin}
+        if assignments != self.saved:
+            try:
+                tmp = self.assignment_path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(assignments), encoding="utf-8")
+                tmp.replace(self.assignment_path)
+                self.saved = assignments
+            except OSError:
+                pass
+
+    def set_visibility(self, pet):
+        pet.hidden = self.hidden
+        if self.hidden:
+            pet.bubble.withdraw()
+            pet.root.withdraw()
+        else:
+            pet.root.deiconify()
+
+    def toggle_visibility(self):
+        self.hidden = not self.hidden
+        for pet in self.pets.values():
+            self.set_visibility(pet)
+
+    def tray_items(self):
+        status = "Брокер WSL недоступен" if self.offline_since is not None else f"Открытых разговоров: {len(self.pets)}"
+        items = [("Hermes Pet — " + status, None)]
+        for pet in self.pets.values():
+            marker = " — ждёт ответа" if pet.state == "asking" else ""
+            items.append((pet.label + marker, lambda p=pet: p._chat("chat", "--resume", p.sid)))
+        items.extend([(None, None),
+                      ("Показать питомцев" if self.hidden else "Скрыть питомцев", self.toggle_visibility),
+                      ("Завершить Hermes Pet", self.root.destroy)])
+        return items
+
+    def poll(self):
+        try:
+            with urllib.request.urlopen(BROKER_URL, timeout=0.8) as response:
+                rows = json.load(response)["sessions"]
+        except (OSError, ValueError, KeyError):
+            if self.offline_since is None:
+                self.offline_since = time.monotonic()
+            elif time.monotonic() - self.offline_since >= 10:
+                self.sync([])
+            for pet in self.pets.values():
+                pet.update({"state": "offline"})
+        else:
+            self.offline_since = None
+            self.sync(rows)
+        if self.tray:
+            self.tray.update(self.tray_items()[0][0])
+        report = [{"label": p.label, "skin": p.skin, "state": p.state, "animation": p.current_animation,
+                   "bubble": bool(p.bubble.winfo_viewable())} for p in self.pets.values()]
+        if report != self.last_report:
+            try:
+                Path(HERE, "pet-pos.json").write_text(json.dumps({"pets": report}, ensure_ascii=False), encoding="utf-8")
+                self.last_report = report
+            except OSError:
+                pass
+        self.root.after(POLL_MS, self.poll)
 
 
 if __name__ == "__main__":
-    Pet().run()
+    from windows_tray import run
+    run(Desktop)

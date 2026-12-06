@@ -11,6 +11,7 @@ short timeout, the hook itself returns in microseconds and never breaks the agen
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -47,6 +48,8 @@ def _post(event: dict) -> None:
 
 
 def _send(event: dict) -> None:
+    from hermes_constants import get_hermes_home, profile_name_for_home
+    event["profile"] = profile_name_for_home(get_hermes_home()) or "default"
     threading.Thread(target=_post, args=(event,), daemon=True).start()
 
 
@@ -63,12 +66,17 @@ def _toast(title: str, message: str) -> None:
 def _on_human_input_request(**kw) -> None:
     kind = str(kw.get("kind") or "")
     platform = str(kw.get("platform") or "")
-    prompt = str(kw.get("prompt") or "")[:220]
+    prompt = str(kw.get("prompt") or "")
     _send({"type": "ask_open", "session_id": str(kw.get("session_id") or ""),
            "request_id": str(kw.get("request_id") or ""), "kind": kind,
            "prompt": prompt, "platform": platform})
     if platform not in _CHAT_PLATFORMS and kind in _TITLES:
-        _toast(_TITLES[kind], prompt or "Жду ответа в окне Hermes.")
+        from hermes_constants import get_hermes_home, profile_name_for_home
+        profile = profile_name_for_home(get_hermes_home()) or "default"
+        sid = str(kw.get("session_id") or "")
+        tag = hashlib.sha256((profile + "/" + sid).encode()).hexdigest()[:8].upper()
+        title = f"{profile} · {tag} — {_TITLES[kind]}" if sid else _TITLES[kind]
+        _toast(title, prompt[:220] or "Жду ответа в окне Hermes.")
 
 
 def _on_human_input_resolved(**kw) -> None:

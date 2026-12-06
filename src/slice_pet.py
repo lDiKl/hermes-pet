@@ -16,12 +16,12 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 SCALE = 0.625
-N_FRAMES = 6
+
 PET_ROOT = os.environ.get("HERMES_PET_WIN_DIR", "/mnt/c/Users/dmytr/hermes-pet")
 
 # state -> row index per atlas taxonomy (order = compare.png row order)
-CODEX_ROWS = {"idle": 0, "rright": 1, "rleft": 2, "waiting": 6, "running": 7}
-LEGACY_ROWS = {"idle": 0, "rright": 2, "rleft": 2, "waiting": 5, "running": 2}
+CODEX_ROWS = {"idle": 0, "rright": 1, "rleft": 2, "waving": 3, "jumping": 4, "failed": 5, "waiting": 6, "running": 7, "review": 8}
+LEGACY_ROWS = {"idle": 0, "rright": 2, "rleft": 2, "waving": 1, "jumping": 5, "failed": 3, "waiting": 0, "running": 2, "review": 4, "extra1": 6, "extra2": 7}
 
 MAGENTA = (255, 0, 255, 255)  # marks transparent so black-fringe/bars are obvious
 
@@ -49,9 +49,9 @@ def build_compare(sheet, rows_map, fw, fh, tw, th, cols, path):
     gap = 8
     orig_w, orig_h = fw, fh
     conv_w, conv_h = tw, th
-    n = min(N_FRAMES, cols)
+    n = cols
     row_w = n * (orig_w + gap)
-    block_h = label_h + orig_h + gap + conv_h + gap
+    block_h = 2 * label_h + orig_h + gap + conv_h + gap
     canvas = Image.new("RGBA", (row_w + gap, len(states) * block_h + gap), MAGENTA)
     draw = ImageDraw.Draw(canvas)
     fnt = _font()
@@ -95,10 +95,18 @@ def main() -> None:
     shutil.copyfile(sheet_path, os.path.join(char_dir, "original.webp"))
     sheet.save(os.path.join(char_dir, "original.png"))
 
+    for name in rows_map:
+        for i in range(cols):
+            path = os.path.join(frames_dir, f"{name}_{i}.png")
+            if os.path.isfile(path):
+                os.unlink(path)
+
     n = 0
     for name, row in rows_map.items():
-        for i in range(min(N_FRAMES, cols)):
+        for i in range(cols):
             fr = sheet.crop((i * fw, row * fh, (i + 1) * fw, (row + 1) * fh))
+            if not fr.getchannel("A").getbbox():
+                continue
             resize_frame(fr, tw, th).save(os.path.join(frames_dir, f"{name}_{i}.png"))
             n += 1
 

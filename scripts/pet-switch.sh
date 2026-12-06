@@ -24,6 +24,7 @@ PET_ROOT="${HERMES_PET_WIN_DIR:-/mnt/c/Users/dmytr/hermes-pet}"
 #    previous pet's frames first, then copy the new character's frames in.
 rm -f "$PET_ROOT"/assets/*.png
 cp "$PET_ROOT/pets/$slug"/frames/*.png "$PET_ROOT/assets/"
+printf '%s\n' "$slug" > "$PET_ROOT/primary-skin.txt"
 echo "active frames -> $PET_ROOT/assets"
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w "$PET_ROOT/kill-pet.ps1")" >/dev/null 2>&1 || true

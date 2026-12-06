@@ -34,7 +34,7 @@ curl -sf http://127.0.0.1:8645/health >/dev/null && echo "  broker: healthy" || 
 
 echo "[5/5] Windows pet.py"
 if [ -d "$WIN_PET" ]; then
-  install -m 0644 "$P/src/pet.py" "$WIN_PET/pet.py"
+  install -m 0644 "$P/src/pet.py" "$P/src/windows_tray.py" "$P/src/orbitron.ico" "$WIN_PET/"
   echo "  copied -> $WIN_PET/pet.py (restart pet via stop-pet.bat/start-pet.bat)"
 else
   echo "  SKIP: $WIN_PET not mounted"
