@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Orbitron tray icon — static brand mark derived from character.svg
+     (sphere + central eye + antenna ears). Rendered to src/orbitron.ico
+     by scripts/make-tray-icon.py. No CSS states, no animation. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Orbitron tray icon</title>
+  <defs>
+    <radialGradient id="ix-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="58%" stop-color="#59c8f5" stop-opacity=".34"/>
+      <stop offset="100%" stop-color="#59c8f5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ix-body" cx="40%" cy="35%" r="80%">
+      <stop offset="0%"  stop-color="#64809e"/>
+      <stop offset="30%" stop-color="#3d5876"/>
+      <stop offset="65%" stop-color="#24374d"/>
+      <stop offset="100%" stop-color="#131e2c"/>
+    </radialGradient>
+    <linearGradient id="ix-ear" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%"   stop-color="#9db8d2"/>
+      <stop offset="100%" stop-color="#3a5470"/>
+    </linearGradient>
+    <linearGradient id="ix-lensrim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%"   stop-color="#b1c9df"/>
+      <stop offset="45%"  stop-color="#4f6c88"/>
+      <stop offset="100%" stop-color="#172637"/>
+    </linearGradient>
+    <radialGradient id="ix-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"   stop-color="#ffffff"/>
+      <stop offset="30%"  stop-color="#59c8f5"/>
+      <stop offset="82%"  stop-color="#1f7fb8" stop-opacity=".5"/>
+      <stop offset="100%" stop-color="#1f7fb8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ix-iris" cx="42%" cy="34%" r="65%">
+      <stop offset="0"    stop-color="#d4f7ff"/>
+      <stop offset=".48"  stop-color="#59c8f5"/>
+      <stop offset=".78"  stop-color="#175c87"/>
+      <stop offset="1"    stop-color="#081b31"/>
+    </radialGradient>
+    <filter id="ix-glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="ix-spec" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4.5"/>
+    </filter>
+  </defs>
+
+  <!-- halo so the mark reads on dark taskbars -->
+  <circle cx="128" cy="132" r="120" fill="url(#ix-halo)"/>
+
+  <!-- antenna ears (bases hidden behind the sphere) -->
+  <g stroke="#101c29" stroke-width="2" stroke-linejoin="round">
+    <path d="M86 68 L72 46 L62 28 L60 20 L66 14 L74 24 L82 40 L96 60 Z" fill="url(#ix-ear)"/>
+    <path d="M170 68 L184 46 L194 28 L196 20 L190 14 L182 24 L174 40 L160 60 Z" fill="url(#ix-ear)"/>
+  </g>
+  <g fill="none" stroke="#59c8f5" stroke-width="2.2" stroke-linecap="round" opacity=".85">
+    <path d="M70 30 L78 44"/>
+    <path d="M186 30 L178 44"/>
+  </g>
+  <g fill="#aee6ff" filter="url(#ix-glow)">
+    <circle cx="63" cy="17" r="3.5"/>
+    <circle cx="193" cy="17" r="3.5"/>
+  </g>
+
+  <!-- sphere -->
+  <circle cx="128" cy="134" r="88" fill="url(#ix-body)" stroke="#0e1826" stroke-width="3"/>
+  <circle cx="128" cy="134" r="88" fill="none" stroke="#59c8f5" stroke-width="2" opacity=".45"/>
+  <ellipse cx="128" cy="134" rx="88" ry="24" fill="none" stroke="#7fa0c0" stroke-width="1.5" opacity=".28"/>
+  <ellipse cx="93" cy="81" rx="25" ry="16" fill="#ffffff" opacity=".10"
+           transform="rotate(-25 93 81)" filter="url(#ix-spec)"/>
+
+  <!-- central optical assembly -->
+  <circle cx="128" cy="126" r="49" fill="#111f2f" stroke="#0d1723" stroke-width="3"/>
+  <circle cx="128" cy="126" r="42" fill="#142438" stroke="url(#ix-lensrim)" stroke-width="4"/>
+  <circle cx="128" cy="126" r="36" fill="none" stroke="#84a7bf" stroke-width="1.5"
+          stroke-dasharray="1.5 4.5" opacity=".7"/>
+  <circle cx="128" cy="126" r="30.5" fill="#081421" stroke="#375675" stroke-width="2"/>
+  <circle cx="128" cy="126" r="28" fill="url(#ix-core)" opacity=".8"/>
+  <circle cx="128" cy="126" r="23.5" fill="url(#ix-iris)" stroke="#94ddf9" stroke-width="1.2"/>
+  <circle cx="128" cy="126" r="18" fill="none" stroke="#c3f1ff" stroke-width="1.1" opacity=".55"/>
+  <circle cx="128" cy="126" r="11" fill="#ecfcff" filter="url(#ix-glow)"/>
+  <path d="M120 119 Q124 115 129 116" fill="none" stroke="#fff" stroke-width="2.5"
+        stroke-linecap="round" opacity=".85"/>
+</svg>

@@ -375,7 +375,8 @@ class Desktop:
 
     def tray_loop(self):
         try:
-            image = Image.open(HERE / "orbitron.ico").convert("RGBA").resize((32, 32))
+            image = Image.open(HERE / "orbitron.ico").convert("RGBA").resize(
+                (32, 32), Image.Resampling.LANCZOS)
         except Exception as exc:
             log.error("tray icon failed: %s", exc)
             image = Image.new("RGBA", (32, 32), (89, 200, 245, 255))

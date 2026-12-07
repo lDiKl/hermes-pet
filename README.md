@@ -20,7 +20,7 @@ sudo). Решение проблемы «вопрос задан в свёрну
 | `src/broker.py`                            | systemd user unit `hermes-pet-broker.service`            |
 | `src/win-toast.sh`                         | `~/.hermes/bin/win-toast.sh`                             |
 | `src/webpet/` (host, web, characters)      | `C:\Users\dmytr\hermes-pet\webpet\`                      |
-| `src/orbitron.ico`                         | `...\webpet\orbitron.ico` (иконка трея)                  |
+| `src/orbitron.ico`                         | `...\webpet\orbitron.ico` (иконка трея; генерится из `src/webpet/characters/orbitron/icon.svg` скриптом `scripts/make-tray-icon.py`) |
 | `scripts/win/*` (bat/ps1)                  | `C:\Users\dmytr\hermes-pet\` (start/stop/kill/startup)   |
 
 Правки — только здесь, затем `bash scripts/deploy.sh` и перезапуск пета
