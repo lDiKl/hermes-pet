@@ -7,8 +7,8 @@
   --plate-bevel-lo: #131c27;
 }
 body.state-working { --dot: #65efb5; --eye: #bbffe2; }
-body.state-asking { --dot: #fbbf24; }
-body.state-offline { --dot: #8a93a0; }
+body.state-asking { --dot: #fbbf24; --eye: #fde68a; }
+body.state-offline { --dot: #8a93a0; --eye: #8a93a0; }
 
 html, body {
   margin: 0; padding: 0; width: 100%; height: 100%;
