@@ -23,6 +23,16 @@ ASSETS = os.path.join(HERE, "assets")
 BROKER_URL = os.environ.get("HERMES_PET_BROKER", "http://localhost:8645") + "/sessions"
 FW, FH = 120, 130
 TRANSPARENT = "#010203"
+BADGE_H = 22             # name plate height under the sprite
+BADGE_R = 7              # corner radius
+BADGE_BG = "#223142"
+BADGE_EDGE = "#4d6b8a"
+BADGE_BEVEL_HI = "#46617e"
+BADGE_BEVEL_LO = "#131c27"
+DOT_COLORS = {"idle": "#58c26a", "working": "#f0b429", "asking": "#ef5b5b",
+              "offline": "#8a93a0"}
+DOT_RING = "#101a24"
+BORDER_ASKING = "#8a5555"
 TICK_MS = 183          # 1100ms loop / 6 frames
 POLL_MS = 1000
 WALK_STEP = 4         # px per tick while working
@@ -49,7 +59,7 @@ class Pet:
             pass
         self.sw = self.root.winfo_screenwidth()
         self.sh = self.root.winfo_screenheight()
-        self.width = max(FW, len(self.label) * 9 + 12)
+        self.width = max(FW, len(self.label) * 9 + 34)
         self.x = min(slot % max(1, self.sw // (self.width + 30)) * (self.width + 30), self.sw - self.width)
         self.y = self.sh - FH - TASKBAR_GAP - (slot // max(1, self.sw // (self.width + 30))) * (FH + 34)
         self.y = max(0, self.y)
@@ -60,9 +70,10 @@ class Pet:
         self.canvas.pack()
         self.img_id = self.canvas.create_image(0, 0, anchor="nw")
 
-        self.badge = tk.Label(self.root, text=self.label, fg="white", bg="#26364a",
-                              font=("Segoe UI", 9, "bold"))
+        self.badge = tk.Canvas(self.root, width=self.width, height=BADGE_H,
+                               bg=TRANSPARENT, highlightthickness=0)
         self.badge.pack(fill="x")
+        self._draw_badge()
         self.last_state = None
         self.transition_until = 0
         self.preview = ""
@@ -104,7 +115,32 @@ class Pet:
 
     # --- placement / dragging -------------------------------------------------
     def _place(self) -> None:
-        self.root.geometry(f"{self.width}x{FH + 22}+{int(self.x)}+{int(self.y)}")
+        self.root.geometry(f"{self.width}x{FH + BADGE_H}+{int(self.x)}+{int(self.y)}")
+
+    def _draw_badge(self):
+        c = self.badge
+        c.delete("all")
+        w, h = self.width, BADGE_H
+        r = min(BADGE_R, (h - 2) // 2)
+        x0, y0, x1, y1 = 1, 1, w - 1, h - 1
+        points = [x0 + r, y0, x1 - r, y0, x1, y0, x1, y0 + r,
+                  x1, y1 - r, x1, y1, x1 - r, y1, x0 + r, y1,
+                  x0, y1, x0, y1 - r, x0, y0 + r]
+        self._plate = c.create_polygon(points, smooth=True, fill=BADGE_BG, outline=BADGE_EDGE)
+        cy = h / 2
+        self._bevel_hi = c.create_line(r + 3, y0 + 1.5, w - r - 3, y0 + 1.5, fill=BADGE_BEVEL_HI)
+        self._bevel_lo = c.create_line(r + 3, y1 - 1.5, w - r - 3, y1 - 1.5, fill=BADGE_BEVEL_LO)
+        self._dot = c.create_oval(7, cy - 3.5, 14, cy + 3.5,
+                                  fill=DOT_COLORS["idle"], outline=DOT_RING)
+        c.create_text(19, cy, anchor="w", text=self.label, fill="white",
+                      font=("Segoe UI", 9, "bold"))
+        self._repaint_badge()
+
+    def _repaint_badge(self):
+        state = self.state if hasattr(self, "state") else "idle"
+        self.badge.itemconfig(self._dot, fill=DOT_COLORS.get(state, DOT_COLORS["idle"]))
+        self.badge.itemconfig(self._plate,
+                              outline=BORDER_ASKING if state == "asking" else BADGE_EDGE)
 
     def _preview(self, name):
         self.preview = name
@@ -122,7 +158,7 @@ class Pet:
             if not self._moved:
                 return
             self.x = max(0, min(self.sw - self.width, e.x_root - self._drag[0]))
-            self.y = max(0, min(self.sh - FH - 22, e.y_root - self._drag[1]))
+            self.y = max(0, min(self.sh - FH - BADGE_H, e.y_root - self._drag[1]))
             self._place()
 
     def _release(self, e):
@@ -157,6 +193,7 @@ class Pet:
         self.state = session["state"]
         self.kind = session.get("kind", "")
         self.question = session.get("question", "")
+        self._repaint_badge()
 
     # --- speech bubble --------------------------------------------------------
     def _bubble_show(self) -> None:
