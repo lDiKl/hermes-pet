@@ -106,6 +106,9 @@ class Api:
     def new_chat(self):
         self._host.launch_chat(self._key, ["chat"])
 
+    def dismiss_question(self):
+        self._host.dismiss_question(self._key)
+
     def drag_move(self, dx, dy):
         self._host.drag_move(self._key, dx, dy)
 
@@ -272,6 +275,18 @@ class Desktop:
                 creationflags=subprocess.CREATE_NEW_CONSOLE)
         except OSError as exc:
             log.error("chat launch failed: %s", exc)
+
+    def dismiss_question(self, key):
+        """Close all broker asks of this session (pet menu 'Скрыть вопрос агента')."""
+        profile, sid = key
+        body = json.dumps({"type": "ask_close", "session_id": sid, "profile": profile}).encode()
+        req = urllib.request.Request(BROKER + "/event", data=body,
+                                     headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=2) as response:
+                log.info("dismissed asks for %s: %s", sid[:16], response.read().decode())
+        except Exception as exc:
+            log.error("dismiss_question failed: %s", exc)
 
     def drag_move(self, key, dx, dy):
         rec = self.windows.get(key)

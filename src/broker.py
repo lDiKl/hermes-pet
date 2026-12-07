@@ -26,14 +26,18 @@ HOST = os.environ.get("HERMES_PET_BROKER_HOST", "127.0.0.1")
 PORT = int(os.environ.get("HERMES_PET_BROKER_PORT", "8645"))
 TURN_TTL = float(os.environ.get("HERMES_PET_TURN_TTL", "900"))    # a turn older than this is stale
 ASK_TTL = float(os.environ.get("HERMES_PET_ASK_TTL", "1800"))     # an unanswered prompt expires after
+MIN_PET_WORK_SECONDS = 2.0  # Desktop polls once per second.
 
 _lock = threading.Lock()
-_turns: dict[str, dict] = {}   # session_id -> {ts, platform}
+_turns: dict[tuple[str, str], dict] = {}
+_work_visible_until: dict[tuple[str, str], float] = {}
 _asks: dict[str, dict] = {}    # request_id -> {session_id, kind, prompt, ts}
 _forced: dict = {}             # dev override: {state, question, kind, until}
 
 
 def _prune(now: float) -> None:
+    for key in [key for key, until in _work_visible_until.items() if until <= now]:
+        _work_visible_until.pop(key, None)
     for sid in [s for s, v in _turns.items() if now - v["ts"] > TURN_TTL]:
         _turns.pop(sid, None)
     for rid in [r for r, v in _asks.items() if now - v["ts"] > ASK_TTL]:
@@ -96,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
                         keys.add(("", sid))
                     asks = [a for a in _asks.values() if (a["profile"], a["session_id"]) in keys]
                     first = min(asks, key=lambda a: a["ts"]) if asks else {}
-                    working = any(key in _turns for key in keys)
+                    working = any(key in _turns or key in _work_visible_until for key in keys)
                     rows.append({"profile": profile, "session_id": sid, "tag": session_tag(profile, sid),
                                  "state": "asking" if asks else "working" if working else "idle",
                                  "question": first.get("prompt", ""), "kind": first.get("kind", "")})
@@ -131,6 +135,8 @@ class Handler(BaseHTTPRequestHandler):
         key = (profile, sid)
         with _lock:
             if etype in ("turn_start", "heartbeat"):
+                if key not in _turns:
+                    _work_visible_until[key] = now + MIN_PET_WORK_SECONDS
                 _turns[key] = {"ts": now, "platform": str(body.get("platform") or "")}
             elif etype == "turn_end":
                 _turns.pop(key, None)
@@ -139,7 +145,13 @@ class Handler(BaseHTTPRequestHandler):
                 _asks[(profile, rid)] = {"profile": profile, "session_id": sid, "kind": str(body.get("kind") or "clarify"),
                               "prompt": str(body.get("prompt") or ""), "ts": now}
             elif etype == "ask_close":
-                _asks.pop((profile, str(body.get("request_id") or "")), None)
+                rid = str(body.get("request_id") or "")
+                if rid:
+                    _asks.pop((profile, rid), None)
+                else:
+                    # dismiss without request_id: close ALL asks of this session
+                    for k in [k for k, v in _asks.items() if v["session_id"] == sid]:
+                        _asks.pop(k, None)
         self._json(200, {"ok": True})
 
     def log_message(self, fmt: str, *args) -> None:  # quiet: the pet polls every second

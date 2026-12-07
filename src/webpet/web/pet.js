@@ -51,6 +51,7 @@
     if (action === 'resume') a.resume_chat();
     else if (action === 'browse') a.browse_sessions();
     else if (action === 'new') a.new_chat();
+    else if (action === 'dismiss') a.dismiss_question();
     else if (action === 'hide') a.hide_pets && a.hide_pets();
     else if (action === 'quit') a.quit_app();
   });
