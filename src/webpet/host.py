@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hermes-pet vector host — one transparent WebView2 window per live conversation.
+"""hermes-pet vector host — one transparent Qt WebEngine window per live conversation.
 
 Replaces the legacy tkinter raster pet. Characters are SVG files under
 characters/<slug>/ (character.svg + meta.json); conversation states come from
@@ -25,8 +25,8 @@ from pathlib import Path
 import pystray
 import webview
 from PIL import Image
+from PySide6.QtCore import QTimer, Qt
 
-# Physical pixels everywhere (the legacy Tk pet was DPI-aware as well).
 try:
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))  # PER_MONITOR_AWARE_V2
 except OSError:
@@ -51,7 +51,9 @@ log = logging.getLogger("webpet")
 
 def screen_size():
     u = ctypes.windll.user32
-    return u.GetSystemMetrics(0), u.GetSystemMetrics(1)
+    # Qt positions and moves windows in logical pixels.
+    scale = u.GetDpiForSystem() / 96
+    return int(u.GetSystemMetrics(0) / scale), int(u.GetSystemMetrics(1) / scale)
 
 
 def slot_position(index, sw, sh):
@@ -125,8 +127,7 @@ class Desktop:
         self.offline_pushed = False
         # RLock: poll_loop holds it around sync(), which re-enters via helpers
         self.lock = threading.RLock()
-        # set once the WebView2 GUI loop is actually running (keepalive page loaded);
-        # creating windows before that races with webview.start() initialization
+        # Set on the GUI thread once the keepalive window has been created.
         self.gui_ready = threading.Event()
         self.sw, self.sh = screen_size()
         self.icon = None
@@ -156,7 +157,8 @@ class Desktop:
         x, y = slot_position(len(self.windows), self.sw, self.sh)
         win = webview.create_window(
             label, str(WEB / "pet.html"), width=WIN_W, height=WIN_H, x=x, y=y,
-            frameless=True, on_top=True, transparent=True, resizable=False, js_api=api)
+            frameless=True, on_top=True, transparent=True, focus=False,
+            shadow=False, resizable=False, easy_drag=False, hidden=True, js_api=api)
         rec = {"win": win, "slug": slug, "svg": svg, "label": label, "key": key,
                "last": None, "row": row, "init_sent": False, "x": x, "y": y}
         self.windows[key] = rec
@@ -165,6 +167,18 @@ class Desktop:
             self.push_state(rec, force=True)
 
         win.events.loaded += on_loaded
+        if not win.events.before_show.wait(5):
+            log.error("native window creation timed out for %s", label)
+            self.windows.pop(key)
+            self.destroy_record(rec)
+            return
+
+        def finish_window():
+            win.native.setWindowFlag(Qt.WindowType.Tool, True)
+            if not self.hidden:
+                win.native.show()
+
+        QTimer.singleShot(0, win.native, finish_window)
         log.info("created window %s (%s) at %s,%s", label, slug, x, y)
 
     def destroy_record(self, rec):
@@ -417,11 +431,11 @@ def main():
         log.error("no characters found under %s — pets will not appear", CHARS)
     desktop.keepalive = webview.create_window(
         "hermes-pet-keepalive", str(WEB / "keepalive.html"), hidden=True,
-        width=2, height=2, x=-200, y=-200, frameless=True)
-    desktop.keepalive.events.loaded += lambda: desktop.gui_ready.set()
+        width=2, height=2, x=-200, y=-200, frameless=True, shadow=False)
+    desktop.keepalive.events.before_show += lambda: QTimer.singleShot(0, desktop.gui_ready.set)
     threading.Thread(target=desktop.tray_loop, daemon=True).start()
     threading.Thread(target=desktop.poll_loop, daemon=True).start()
-    webview.start()
+    webview.start(gui="qt")
     desktop.stop.set()
     kernel.CloseHandle(handle)
 

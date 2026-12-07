@@ -40,7 +40,7 @@ if [ -d "$WIN_PET" ]; then
   install -m 0644 "$P/scripts/win/start-pet.bat" "$P/scripts/win/stop-pet.bat" \
                   "$P/scripts/win/kill-pet.ps1" "$P/scripts/win/make-startup.ps1" "$WIN_PET/"
 
-  # venv bootstrap (pywebview + pystray + pillow)
+  # Create the venv if needed, then install dependencies for new and existing clients.
   if [ ! -x "$WIN_PET/.venv/Scripts/python.exe" ]; then
     echo "  creating venv..."
     WIN_PY=""
@@ -51,10 +51,12 @@ if [ -d "$WIN_PET" ]; then
     if [ -n "$WIN_PY" ]; then
       VENV_WIN="$(wslpath -w "$WIN_PET/.venv")"
       powershell.exe -NoProfile -Command "& '$(wslpath -w "$WIN_PY")' -m venv '$VENV_WIN'"
-      powershell.exe -NoProfile -Command "& '$(wslpath -w "$WIN_PET/.venv/Scripts/python.exe")' -m pip install --quiet --disable-pip-version-check pywebview pystray pillow"
     else
       echo "  WARN: no Windows python found; create .venv manually"
     fi
+  fi
+  if [ -x "$WIN_PET/.venv/Scripts/python.exe" ]; then
+    powershell.exe -NoProfile -Command "& '$(wslpath -w "$WIN_PET/.venv/Scripts/python.exe")' -m pip install --quiet --disable-pip-version-check 'pywebview[pyside6]>=6.2.1' pystray pillow"
   fi
 
   # archive legacy raster runtime copies (sources stay in repo + git history)

@@ -7,7 +7,7 @@ sudo). Решение проблемы «вопрос задан в свёрну
 
 Конвейер: observer hooks Hermes → плагин `win-notify` → брокер (WSL,
 127.0.0.1:8645) → (a) Windows toast со звуком, (b) векторный питомец на Windows
-(WebView2-окна, SVG-персонажи).
+(прозрачные окна Qt WebEngine, SVG-персонажи).
 
 ## Это источник правды
 
@@ -32,7 +32,7 @@ sudo). Решение проблемы «вопрос задан в свёрну
       plugin/        Hermes-плагин win-notify (hooks -> брокер + toast)
       broker.py      агрегатор состояний (stdlib http, asking>working>idle, TTL)
       webpet/        векторный питомец для Windows
-        host.py      хост: окна WebView2 на сессию, pystray-трей, poll брокера
+        host.py      хост: окна Qt WebEngine на сессию, pystray-трей, poll брокера
         web/         pet.html/css/js (плашка, пузырь вопроса, меню, drag)
         characters/  SVG-персонажи: <slug>/character.svg + meta.json
       win-toast.sh   WinRT toast из WSL (PowerShell 5.1, base64 против mojibake)
@@ -90,7 +90,7 @@ sudo). Решение проблемы «вопрос задан в свёрну
   состояние самого WSL.
 - Путь Windows-папки задаётся env `HERMES_PET_WIN_DIR` (по умолчанию
   C:\Users\dmytr\hermes-pet).
-- Прозрачное WebView2-окно перехватывает клики на всей своей площади
+- Прозрачное окно Qt WebEngine перехватывает клики на всей своей площади
   (даже на прозрачных пикселях) — окна размером с питомца, это приемлемо.
 
 ## Эксплуатация
@@ -101,9 +101,8 @@ sudo). Решение проблемы «вопрос задан в свёрну
 - Отладка пета: `C:\Users\dmytr\hermes-pet\webpet\host.log` (хост) и
   `session-characters.json` (назначение персонажей сессиям).
 - Брокер: `systemctl --user restart hermes-pet-broker`.
-- Веном Windows-питомца управляет deploy.sh (`.venv`: pywebview, pystray,
-  pillow). Вручную: `python -m venv .venv && .venv\Scripts\pip install
-  pywebview pystray pillow`.
+- Окружением Windows-питомца управляет deploy.sh. Вручную: `python -m venv .venv`,
+  затем `.venv\Scripts\pip install "pywebview[pyside6]>=6.2.1" pystray pillow`.
 - Подробности установки: `docs/overview.md` (историческая справка) и
   `C:\Users\dmytr\hermes-pet\README.md`.
 
@@ -120,7 +119,9 @@ sudo). Решение проблемы «вопрос задан в свёрну
 ### Питомцы открытых разговоров
 
 Windows-клиент стартует через HermesPet.lnk и остаётся в фоне с нулём окон
-(keepalive WebView2), пока брокер не обнаружит живые разговоры. Под каждым
+(со скрытым служебным окном), пока брокер не обнаружит живые разговоры.
+Петы отображаются поверх окон, а управление доступно через значок Hermes Pet
+в области уведомлений. Под каждым
 персонажем — плашка с профилем и стабильной восьмизначной меткой разговора;
 та же подпись есть у вопроса в toast.
 

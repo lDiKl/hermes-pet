@@ -9,8 +9,9 @@
     @keyframes vx-hop   { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
     @keyframes vx-wobble { 0%,100% { transform: rotate(-1.8deg); } 50% { transform: rotate(1.8deg); } }
     @keyframes vx-wobble-fast { 0%,100% { transform: rotate(-2.6deg); } 50% { transform: rotate(2.6deg); } }
-    @keyframes vx-walkx { 0%,100% { transform: translateX(-26px); } 50% { transform: translateX(26px); } }
+    @keyframes vx-walkx { 0%,100% { transform: translateX(-13px); } 50% { transform: translateX(13px); } }
     @keyframes vx-spin  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes vx-belt-flow { to { stroke-dashoffset: -100; } }
     @keyframes vx-blink { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
     @keyframes vx-wag   { 0%,100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
     @keyframes vx-pop   { 0% { opacity: 0; transform: scale(0); } 70% { transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
@@ -24,13 +25,18 @@
                animation: vx-spin 16s linear infinite; }
     #vx-sat-orbit { transform-box: view-box; transform-origin: 100px 108px;
                animation: vx-spin 7s linear infinite; }
-    #vx-eyes { transform-box: view-box; transform-origin: 100px 89px; transition: transform .3s; }
+    #vx-eye { transform-box: view-box; transform-origin: 100px 103px; transition: transform .3s; }
     #vx-antL, #vx-antR { transform-box: view-box; }
-    #vx-antL { transform-origin: 86px 58px; }
-    #vx-antR { transform-origin: 114px 58px; }
+    #vx-antL { transform-origin: 75px 60px; }
+    #vx-antR { transform-origin: 125px 60px; }
     #vx-alert { opacity: 0; transform: scale(0); transform-box: view-box; transform-origin: 40px 32px; }
     #vx-shadow { transform-box: view-box; transform-origin: 100px 200px;
                  animation: vx-bob 3.2s ease-in-out infinite reverse; }
+
+    #vx-belt-flow { animation: vx-belt-flow 3.2s linear infinite; }
+    body.state-working #vx-belt-flow { animation-duration: 1.5s; }
+    body.state-asking #vx-belt-flow { animation-duration: .9s; }
+    body.state-offline #vx-belt-flow { animation-play-state: paused; }
 
     .vx-light { animation: vx-blink 1.6s ease-in-out infinite; }
     #vx-lights circle:nth-child(2) { animation-delay: .32s; }
@@ -48,12 +54,12 @@
     body.state-working #vx-shadow { animation: vx-walkx 4.6s ease-in-out infinite; }
     body.state-working #vx-tilt { animation: vx-wobble 4.6s ease-in-out infinite; }
 
-    /* asking: nervous hop, fast wobble, antenna wag, wide eyes, fast blink, "!" */
+    /* asking: nervous hop, fast wobble, antenna wag, wide eye, fast blink, "!" */
     body.state-asking #vx-hop { animation: vx-hop .85s ease-in-out infinite; }
     body.state-asking #vx-tilt { animation: vx-wobble-fast 1.6s ease-in-out infinite; }
     body.state-asking #vx-scan { animation-duration: 5s; }
     body.state-asking .vx-light { animation-duration: .7s; }
-    body.state-asking #vx-eyes { transform: scale(1.14) translateY(-1.5px); }
+    body.state-asking #vx-eye { transform: scale(1.14) translateY(-1.5px); }
     body.state-asking #vx-antL, body.state-asking #vx-antR { animation: vx-wag .5s ease-in-out infinite; }
     body.state-asking #vx-alert {
       animation: vx-pop .45s ease-out forwards, vx-alertpulse 1.1s .5s ease-in-out infinite;
@@ -95,7 +101,26 @@
     <filter id="vx-specBlur" x="-60%" y="-60%" width="220%" height="220%">
       <feGaussianBlur stdDeviation="3"/>
     </filter>
-    <clipPath id="vx-lowerHalf"><rect x="0" y="108" width="200" height="122"/></clipPath>
+    <linearGradient id="vx-lens-rim" x2="0%" y2="100%">
+      <stop offset="0" stop-color="#b1c9df"/>
+      <stop offset=".45" stop-color="#4f6c88"/>
+      <stop offset="1" stop-color="#172637"/>
+    </linearGradient>
+    <radialGradient id="vx-iris" cx="42%" cy="34%" r="65%">
+      <stop offset="0" stop-color="#d4f7ff"/>
+      <stop offset=".48" class="vx-core-mid" stop-color="#59c8f5"/>
+      <stop offset=".78" stop-color="#175c87"/>
+      <stop offset="1" stop-color="#081b31"/>
+    </radialGradient>
+    <g id="vx-aerial">
+      <path d="M75 64 66 54 61 39 58 16 62 12 67 16 70 35 78 46 83 59Z"
+            fill="url(#vx-antenna)" stroke="#101c29" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="M61 18 65 38 72 49 75 58" fill="none" stroke="#1b2b3c" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="m62 18 2.5 13" fill="none" stroke="var(--dot, #59c8f5)" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="m67 40 4-2m-2 6 4-2m-2 6 4-2" stroke="#9ab4c8" stroke-width="1"/>
+      <circle cx="76" cy="57" r="4.4" fill="#192a3d" stroke="#839eb8"/>
+      <circle cx="76" cy="57" r="1.7" class="vx-eye"/>
+    </g>
   </defs>
 
   <!-- hover glow on the "floor" -->
@@ -105,27 +130,17 @@
     <g id="vx-bob">
       <g id="vx-hop">
         <g id="vx-tilt">
-          <!-- antennas -->
-          <g id="vx-antL">
-            <line x1="86" y1="58" x2="80" y2="34" stroke="url(#vx-antenna)" stroke-width="4" stroke-linecap="round"/>
-            <circle class="vx-eye" cx="80" cy="31" r="3.4" filter="url(#vx-glow)">
-              <animate attributeName="opacity" values="1;.4;1" dur="1.8s" repeatCount="indefinite"/>
-            </circle>
-          </g>
-          <g id="vx-antR">
-            <line x1="114" y1="58" x2="120" y2="34" stroke="url(#vx-antenna)" stroke-width="4" stroke-linecap="round"/>
-            <circle class="vx-eye" cx="120" cy="31" r="3.4" filter="url(#vx-glow)">
-              <animate attributeName="opacity" values=".4;1;.4" dur="1.8s" repeatCount="indefinite"/>
-            </circle>
-          </g>
+          <g id="vx-antL"><use href="#vx-aerial"/></g>
+          <g id="vx-antR"><use href="#vx-aerial" transform="translate(200 0) scale(-1 1)"/></g>
 
-          <!-- rotating dashed scan ring -->
-          <circle id="vx-scan" cx="100" cy="108" r="72" fill="none" class="vx-dot"
-                  stroke-width="1.6" stroke-dasharray="3 9" opacity=".5" style="stroke: var(--dot, #59c8f5)"/>
+          <!-- Dashed scan orbit and its moving marker. -->
+          <circle id="vx-scan" cx="100" cy="108" r="74" fill="none"
+                  stroke="var(--dot, #59c8f5)" stroke-width="1.5"
+                  stroke-dasharray="4 7" opacity=".69"/>
 
-          <!-- gimbal ring: back half -->
-          <g transform="rotate(-12 100 108)">
-            <ellipse cx="100" cy="108" rx="80" ry="22" fill="none" stroke="url(#vx-ring)" stroke-width="6"/>
+          <g transform="rotate(-12 100 124)">
+            <path d="M20 124 A80 19 0 0 1 180 124" fill="none"
+                  stroke="url(#vx-ring)" stroke-width="7"/>
           </g>
 
           <!-- sphere -->
@@ -146,32 +161,24 @@
           <ellipse cx="78" cy="74" rx="16" ry="10" fill="#ffffff" opacity=".10"
                    transform="rotate(-25 78 74)" filter="url(#vx-specBlur)"/>
 
-          <!-- visor + blinking eyes -->
-          <rect x="66" y="76" width="68" height="26" rx="13" fill="#101c29" stroke="#31465e" stroke-width="1.5"/>
-          <g id="vx-eyes">
-            <g filter="url(#vx-glow)">
-              <ellipse class="vx-eye" cx="84" cy="89" rx="6.5" ry="8">
-                <animate attributeName="ry" values="8;8;1;8;8" keyTimes="0;.85;.885;.92;1" dur="4.6s" repeatCount="indefinite"/>
-              </ellipse>
-              <ellipse class="vx-eye" cx="116" cy="89" rx="6.5" ry="8">
-                <animate attributeName="ry" values="8;8;1;8;8" keyTimes="0;.85;.885;.92;1" dur="4.6s" repeatCount="indefinite"/>
-              </ellipse>
-            </g>
-            <circle cx="86.5" cy="85.5" r="1.7" fill="#ffffff">
-              <animate attributeName="opacity" values=".95;.95;0;.95;.95" keyTimes="0;.85;.885;.92;1" dur="4.6s" repeatCount="indefinite"/>
+          <!-- Central optical assembly. -->
+          <circle cx="100" cy="103" r="31" fill="#111f2f" stroke="#0d1723" stroke-width="2"/>
+          <circle cx="100" cy="103" r="27" fill="#142438" stroke="url(#vx-lens-rim)" stroke-width="3"/>
+          <circle cx="100" cy="103" r="23" fill="none" stroke="#84a7bf" stroke-width="1.25"
+                  stroke-dasharray="1 3" opacity=".7"/>
+          <path d="M77 91 A26 26 0 0 1 112 80 M123 115 A26 26 0 0 1 87 126"
+                fill="none" stroke="#d1e8f4" stroke-width="1.2" opacity=".55"/>
+          <circle cx="100" cy="103" r="19.5" fill="#081421" stroke="#375675"/>
+          <g id="vx-eye">
+            <circle cx="100" cy="103" r="18" fill="url(#vx-core)" opacity=".8"/>
+            <circle cx="100" cy="103" r="15" fill="url(#vx-iris)" stroke="#94ddf9" stroke-width=".8"/>
+            <circle cx="100" cy="103" r="11.5" fill="none" stroke="#c3f1ff" stroke-width=".7" opacity=".55"/>
+            <circle cx="100" cy="103" r="7" fill="#ecfcff" filter="url(#vx-glow)">
+              <animate attributeName="r" values="6;8;6" dur="2.8s" repeatCount="indefinite"/>
             </circle>
-            <circle cx="118.5" cy="85.5" r="1.7" fill="#ffffff">
-              <animate attributeName="opacity" values=".95;.95;0;.95;.95" keyTimes="0;.85;.885;.92;1" dur="4.6s" repeatCount="indefinite"/>
-            </circle>
+            <path d="M92 96 Q96 92 101 93" fill="none" stroke="#fff" stroke-width="2"
+                  stroke-linecap="round" opacity=".85"/>
           </g>
-
-          <!-- belly core -->
-          <circle cx="100" cy="146" r="15" fill="#16222f" stroke="#0e1826" stroke-width="1.5"/>
-          <circle cx="100" cy="146" r="12" fill="url(#vx-core)" opacity=".92">
-            <animate attributeName="r" values="10;13;10" dur="2.4s" repeatCount="indefinite"
-                     calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .6 1;.4 0 .6 1"/>
-          </circle>
-          <circle cx="100" cy="146" r="4" fill="#ffffff" opacity=".95" filter="url(#vx-glow)"/>
 
           <!-- status lights -->
           <g id="vx-lights" filter="url(#vx-glow)">
@@ -183,17 +190,24 @@
             <circle class="vx-light vx-dot" cx="138" cy="130" r="3.2"/>
           </g>
 
-          <!-- gimbal ring: front half -->
-          <g clip-path="url(#vx-lowerHalf)">
-            <g transform="rotate(-12 100 108)">
-              <ellipse cx="100" cy="108" rx="80" ry="22" fill="none" stroke="url(#vx-ring)" stroke-width="6"/>
-              <ellipse cx="100" cy="108" rx="80" ry="22" fill="none" stroke="#0e1826" stroke-width="1" opacity=".5"/>
+          <!-- Recessed belt track with running light segments. -->
+          <g transform="rotate(-12 100 124)" fill="none">
+            <path d="M20 124 A80 19 0 0 0 180 124" stroke="#0b1623" stroke-width="9" stroke-linecap="round"/>
+            <path d="M20 124 A80 19 0 0 0 180 124" stroke="url(#vx-ring)" stroke-width="7" stroke-linecap="round"/>
+            <path d="M20 124 A80 19 0 0 0 180 124" stroke="#162639" stroke-width="3.6"/>
+            <path id="vx-belt-flow" d="M20 124 A80 19 0 0 0 180 124" pathLength="100"
+                  stroke="var(--dot, #59c8f5)" stroke-width="1.9" stroke-linecap="round"
+                  stroke-dasharray="4 6"/>
+            <g fill="#25394e" stroke="#93abc0" stroke-width=".9">
+              <circle cx="20" cy="124" r="4.3"/>
+              <circle cx="180" cy="124" r="4.3"/>
             </g>
+            <path d="M18.5 124h3m157 0h3" stroke="#bce9fb" stroke-width="1.1"/>
           </g>
 
           <!-- satellite orbiting on the scan-ring radius -->
           <g id="vx-sat-orbit">
-            <circle class="vx-eye" cx="100" cy="36" r="3" filter="url(#vx-glow)"/>
+            <circle class="vx-eye" cx="100" cy="34" r="2.7" filter="url(#vx-glow)"/>
           </g>
         </g>
       </g>
