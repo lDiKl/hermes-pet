@@ -21,7 +21,7 @@ from agent.pet.manifest import fetch_manifest
 from agent.pet.store import install_pet, PetStoreError
 from agent.pet.manifest import ManifestError
 SLICER = Path(__file__).resolve().parents[1] / "src/slice_pet.py"
-PREFERRED = ["orbitron", "dalek", "homelander", "mecha-xiaobai", "lulu-capybara-2", "jill-stingray"]
+PREFERRED = ["orbitron", "homelander", "mecha-xiaobai", "lulu-capybara-2", "jill-stingray"]
 ROWS = {"idle", "rright", "rleft", "running", "waiting", "review", "failed", "waving", "jumping"}
 
 

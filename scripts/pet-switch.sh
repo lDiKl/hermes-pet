@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Switch the Windows desktop pet to another petdex character.
-# Usage: pet-switch.sh <slug>            e.g. pet-switch.sh dalek
+# Usage: pet-switch.sh <slug>            e.g. pet-switch.sh orbitron
 set -euo pipefail
 HERE="$(dirname "$(readlink -f "$0")")"
 slug="${1:?usage: pet-switch.sh <slug>}"
