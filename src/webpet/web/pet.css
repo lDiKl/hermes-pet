@@ -6,6 +6,7 @@
   --plate-bevel-hi: #46617e;
   --plate-bevel-lo: #131c27;
 }
+body.state-working { --dot: #65efb5; --eye: #bbffe2; }
 body.state-asking { --dot: #fbbf24; }
 body.state-offline { --dot: #8a93a0; }
 

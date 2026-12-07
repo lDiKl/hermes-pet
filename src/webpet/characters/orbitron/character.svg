@@ -50,9 +50,11 @@
     .vx-core-mid { stop-color: var(--dot, #59c8f5); transition: stop-color .5s; }
 
     /* working: glide left-right, shadow follows, directional tilt */
-    body.state-working #vx-walk { animation: vx-walkx 4.6s ease-in-out infinite; }
-    body.state-working #vx-shadow { animation: vx-walkx 4.6s ease-in-out infinite; }
-    body.state-working #vx-tilt { animation: vx-wobble 4.6s ease-in-out infinite; }
+    body.state-working #vx-walk,
+    body.state-working #vx-shadow { animation: vx-walkx 2.4s ease-in-out infinite; }
+    body.state-working #vx-tilt { animation: vx-wobble 2.4s ease-in-out infinite; }
+    body.state-working #vx-scan { animation-duration: 6s; }
+    body.state-working #vx-sat-orbit { animation-duration: 3s; }
 
     /* asking: nervous hop, fast wobble, antenna wag, wide eye, fast blink, "!" */
     body.state-asking #vx-hop { animation: vx-hop .85s ease-in-out infinite; }
