@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>hermes-pet</title>
+<link rel="stylesheet" href="pet.css">
+</head>
+<body class="state-idle">
+  <div id="bubble" class="hidden"><span id="bubble-icon"></span><span id="bubble-text"></span></div>
+  <div id="stage"></div>
+  <div id="badge"><span id="badge-dot"></span><span id="badge-label"></span></div>
+  <ul id="menu" class="hidden">
+    <li data-action="resume">Продолжить этот чат</li>
+    <li data-action="browse">Другие разговоры…</li>
+    <li data-action="new">Начать новый чат</li>
+    <li class="sep" data-action="hide">Скрыть питомцев</li>
+    <li class="sep" data-action="quit">Завершить Hermes Pet</li>
+  </ul>
+  <script src="pet.js"></script>
+</body>
+</html>
