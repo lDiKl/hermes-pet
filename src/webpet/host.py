@@ -256,8 +256,8 @@ class Desktop:
     def push_state(self, rec, force=False):
         row = rec.get("row") or {}
         state = {"state": row.get("state", "idle"), "kind": row.get("kind", ""),
-                 "question": row.get("question", "")}
-        marker = (state["state"], state["kind"], state["question"])
+                 "question": row.get("question", ""), "preview": row.get("preview", "")}
+        marker = (state["state"], state["kind"], state["question"], state["preview"])
         if not force and rec.get("init_sent") and marker == rec["last"]:
             return
         js = "petState(" + json.dumps(state) + ")"
@@ -282,7 +282,7 @@ class Desktop:
             return
         self.offline_pushed = True
         for rec in list(self.windows.values()):
-            rec["last"] = ("offline", "", "")
+            rec["last"] = ("offline", "", "", "")
             try:
                 rec["win"].evaluate_js('petState({"state": "offline"})')
             except Exception:

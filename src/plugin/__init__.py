@@ -93,6 +93,12 @@ def _on_pre_llm_call(**kw) -> None:
 def _on_post_llm_call(**kw) -> None:
     _send({"type": "turn_end", "session_id": str(kw.get("session_id") or ""),
            "platform": str(kw.get("platform") or "")})
+    # The hook payload carries the final answer text; forward a truncated copy
+    # so the pet bubble can preview what the agent just did (turn_text event).
+    response = kw.get("assistant_response")
+    if isinstance(response, str) and response.strip():
+        _send({"type": "turn_text", "session_id": str(kw.get("session_id") or ""),
+               "platform": str(kw.get("platform") or ""), "text": response[:400]})
 
 
 def register(ctx) -> None:

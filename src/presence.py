@@ -72,5 +72,13 @@ def live_sessions():
     return sorted(sessions)
 
 
+def profile_home(profile):
+    """Home directory of a profile: '' / 'default' -> ROOT, else ROOT/profiles/<name>."""
+    if profile in ("", "default"):
+        return ROOT
+    path = ROOT / "profiles" / profile
+    return path if path.is_dir() else ROOT
+
+
 def session_tag(profile, sid):
     return hashlib.sha256((profile + "/" + sid).encode()).hexdigest()[:8].upper()

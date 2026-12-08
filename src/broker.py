@@ -15,6 +15,7 @@ Endpoints:
 from __future__ import annotations
 
 from presence import live_sessions, session_tag
+import preview
 
 import json
 import os
@@ -36,6 +37,7 @@ _forced: dict = {}             # dev override: {state, question, kind, until}
 
 
 def _prune(now: float) -> None:
+    preview.prune(now)
     for key in [key for key, until in _work_visible_until.items() if until <= now]:
         _work_visible_until.pop(key, None)
     for sid in [s for s, v in _turns.items() if now - v["ts"] > TURN_TTL]:
@@ -103,7 +105,8 @@ class Handler(BaseHTTPRequestHandler):
                     working = any(key in _turns or key in _work_visible_until for key in keys)
                     rows.append({"profile": profile, "session_id": sid, "tag": session_tag(profile, sid),
                                  "state": "asking" if asks else "working" if working else "idle",
-                                 "question": first.get("prompt", ""), "kind": first.get("kind", "")})
+                                 "question": first.get("prompt", ""), "kind": first.get("kind", ""),
+                                 "preview": preview.session_preview(profile, sid, now)})
             self._json(200, {"sessions": rows})
         elif self.path == "/health":
             self._json(200, {"ok": True})
@@ -138,6 +141,8 @@ class Handler(BaseHTTPRequestHandler):
                 if key not in _turns:
                     _work_visible_until[key] = now + MIN_PET_WORK_SECONDS
                 _turns[key] = {"ts": now, "platform": str(body.get("platform") or "")}
+            elif etype == "turn_text":
+                preview.note_turn_text(profile, sid, str(body.get("text") or ""), now)
             elif etype == "turn_end":
                 _turns.pop(key, None)
             elif etype == "ask_open":

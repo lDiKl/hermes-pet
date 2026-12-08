@@ -57,6 +57,11 @@ html, body {
 }
 #bubble.hidden { display: none; }
 #bubble-icon { margin-right: 4px; }
+/* activity preview variant: calm neutral plate, question style stays yellow */
+#bubble.preview {
+  background: #eef2f7; border-color: #b9c6d4; color: #33414f;
+  max-height: 72px; overflow: hidden;
+}
 
 /* context menu */
 #menu {

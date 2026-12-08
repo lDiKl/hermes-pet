@@ -32,9 +32,10 @@ Edit only here, then `bash scripts/deploy.sh` and restart the pet
       plugin/        Hermes win-notify plugin (hooks -> broker + toast)
       broker.py      state aggregator (stdlib http, asking>working>idle, TTL)
       presence.py    live-conversation discovery (processes, profile DB, terminal-sessions)
+      preview.py     read-only activity previews for the bubble (state.db + turn_text cache)
       webpet/        vector pet for Windows
         host.py      host: Qt WebEngine window per session, pystray tray, broker polling
-        web/         pet.html/css/js (badge, question bubble, menu, drag)
+        web/         pet.html/css/js (badge, question/preview bubble, menu, drag)
         characters/  SVG characters: <slug>/character.svg + meta.json
       win-toast.sh   WinRT toast from WSL (PowerShell 5.1, base64 against mojibake)
     scripts/
@@ -83,6 +84,16 @@ One pet window per live conversation (GET /sessions):
 | working | green     | rocking walk left-right, green eye glow      |
 | asking  | yellow    | hop, antenna wag, yellow eye glow, "!", question bubble |
 | offline | gray      | fade/gray filter, animations paused          |
+
+### Activity preview bubble
+
+In idle/working states the bubble shows a short preview of what the agent last
+said or did (neutral plate, 💬/⚙ icon): the broker reads the newest
+non-empty assistant message of the session from the profile's `state.db`
+(read-only), falls back to the `turn_text` event the win-notify plugin pushes
+at turn end (`post_llm_call` carries the final answer), and finally to
+`sessions.last_activity_description`. Tool outputs are never previewed. An
+open ask always wins: the yellow question bubble replaces the preview.
 
 ## Known limits
 

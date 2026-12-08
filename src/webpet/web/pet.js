@@ -19,13 +19,24 @@
   };
   window.petState = function (state) { applyState(state); };
 
+  var PREVIEW_MAX = 150;
   function applyState(state) {
     current = state || current;
     document.body.className = 'state-' + (current.state || 'idle')
       + (currentTint ? ' tint-' + currentTint : '');
-    if (current.state === 'asking' && current.question) {
+    var question = (current.question || '').trim();
+    var preview = (current.preview || '').trim();
+    if (current.state === 'asking' && question) {
+      bubble.classList.remove('preview');
       bubbleIcon.textContent = KIND_ICONS[current.kind] || '\u2753';
-      bubbleText.textContent = current.question;
+      bubbleText.textContent = question;
+      bubble.classList.remove('hidden');
+    } else if (preview && current.state !== 'offline') {
+      // idle/working: show what the agent last said or did (question wins)
+      bubble.classList.add('preview');
+      bubbleIcon.textContent = current.state === 'working' ? '\u2699' : '\uD83D\uDCAC';
+      bubbleText.textContent = preview.length > PREVIEW_MAX
+        ? preview.slice(0, PREVIEW_MAX - 1).trimEnd() + '\u2026' : preview;
       bubble.classList.remove('hidden');
     } else {
       bubble.classList.add('hidden');

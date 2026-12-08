@@ -38,6 +38,9 @@ user-facing guide is the [installation README](/mnt/c/Users/dmytr/hermes-pet/REA
   raster runtime is archived in `C:\Users\dmytr\hermes-pet\legacy-raster\`.
 - 2026-12-08: per-pet shell tints added (docs/tasks/002); documentation
   translated to English.
+- 2026-12-08: activity preview bubble added (docs/tasks/003, phase 1):
+  broker previews the agent's latest message per session (state.db read-only
+  + plugin turn_text events).
 
 ## Desired behavior vs implemented (current)
 
@@ -47,6 +50,7 @@ user-facing guide is the [installation README](/mnt/c/Users/dmytr/hermes-pet/REA
 | See work, idle, and waiting for an answer | One pet per conversation with idle/working/asking states and distinct animations; offline state when the broker is unreachable >=10s. |
 | Learn about a question asked in plain text | Not implemented — notifications are bound to the structured request event only; there is no detector for arbitrary text at the end of an answer. |
 | Follow several sessions at once | One pet per live conversation, each with its own badge tag, question bubble, tray entry, and shell tint color. The answer is still typed in Hermes. |
+| See what the agent is doing without opening the terminal | Implemented (docs/tasks/003, phase 1): the preview bubble shows the agent's latest message/activity in idle/working states; a live terminal preview via Windows UIA remains a possible phase 2. |
 | Make it before the timeout | The signal is sent when the ask opens. No countdown in the window. The broker record expiry (30 minutes for an ask, 15 minutes for activity) is independent of the Hermes dialog deadline. |
 | Turn the avatar on/off at will | Start/stop via BAT, Windows autostart shortcut, mouse dragging, tray hide/show, and quit via the context menu. |
 | Get notifications on Android and Amazfit T-Rex 3 Pro | Wish from project Orest; not started. |
