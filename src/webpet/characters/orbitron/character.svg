@@ -67,24 +67,53 @@
     .vx-seam { stroke: var(--ring-hi, #7fa0c0); }
     .vx-rivet { fill: var(--ring-hi, #8fb0d0); }
 
-    /* working: rocking walk left-right, shadow follows, green eye glow */
-    body.state-working #vx-walk,
-    body.state-working #vx-shadow { animation: vx-walkx 2.4s ease-in-out infinite; }
-    body.state-working #vx-tilt { animation: vx-rock 2.4s ease-in-out infinite; }
-    body.state-working #vx-antL, body.state-working #vx-antR { animation-duration: 1.9s; }
+    /* Thrust, bank and settle before the next inspection pass. */
+    @keyframes vx-patrol {
+      0%, 100% { transform: translate(-8px, 2px); }
+      28%, 42% { transform: translate(9px, -4px); }
+      62% { transform: translate(5px, 1px); }
+      82% { transform: translate(-9px, -2px); }
+    }
+    @keyframes vx-bank {
+      0%, 43%, 100% { transform: rotate(0); }
+      15% { transform: rotate(7deg); }
+      70% { transform: rotate(-6deg); }
+    }
+    @keyframes vx-focus {
+      0%, 88%, 100% { transform: translateX(-2px); }
+      22%, 44% { transform: translate(2.6px, -1.5px); }
+      59%, 70% { transform: translateY(2px); }
+    }
+    @keyframes vx-listen {
+      0%, 88%, 100% { transform: rotate(0); }
+      24%, 63% { transform: rotate(-8deg); }
+      76% { transform: rotate(2deg); }
+    }
+    @keyframes vx-lift {
+      0%, 85%, 100% { transform: translateY(0); }
+      21% { transform: translateY(-7px); }
+      34%, 62% { transform: translateY(-4px); }
+    }
+    body.state-working #vx-walk { animation: vx-patrol 4s ease-in-out infinite; }
+    body.state-working #vx-tilt { animation: vx-bank 4s ease-in-out infinite; }
+    body.state-working #vx-eye { animation: vx-focus 4s ease-in-out infinite; }
+    body.state-working #vx-shadow { animation: vx-walkx 4s ease-in-out infinite; }
+    body.state-working #vx-antL, body.state-working #vx-antR { animation-duration: 2s; }
     body.state-working #vx-scan { animation-duration: 6s; }
     body.state-working #vx-sat-orbit { animation-duration: 3s; }
-    body.state-working #vx-eye-glow { animation: vx-eyeglow 1.5s ease-in-out infinite; }
-
-    /* asking: nervous hop, fast wobble, antenna wag, wide eye, fast blink, "!" */
-    body.state-asking #vx-hop { animation: vx-hop .85s ease-in-out infinite; }
-    body.state-asking #vx-tilt { animation: vx-wobble-fast 1.6s ease-in-out infinite; }
-    body.state-asking #vx-scan { animation-duration: 5s; }
-    body.state-asking .vx-light { animation-duration: .7s; }
-    body.state-asking #vx-eye { transform: scale(1.14) translateY(-1.5px); }
-    body.state-asking #vx-antL { animation: vx-wagL .5s ease-in-out infinite; }
-    body.state-asking #vx-antR { animation: vx-wagR .5s ease-in-out infinite; }
-    body.state-asking #vx-eye-glow { animation: vx-eyeglow .6s ease-in-out infinite; }
+    body.state-asking #vx-hop { animation: vx-lift 3s ease-in-out infinite; }
+    body.state-asking #vx-tilt { animation: vx-listen 3s ease-in-out infinite; }
+    body.state-asking #vx-eye { transform: translate(-1px, -1.4px) scale(1.07); }
+    body.state-asking #vx-antL { animation: vx-wagL 1.5s ease-in-out infinite; }
+    body.state-asking #vx-antR { animation: vx-wagR 3s ease-in-out infinite; }
+    body.state-working #vx-eye-glow, body.state-asking #vx-eye-glow {
+      animation: vx-eyeglow 2s ease-in-out infinite;
+    }
+    #vx-dial { opacity: 0; transform-origin: 100px 103px; }
+    body.state-working #vx-dial, body.state-asking #vx-dial {
+      opacity: 1; animation: vx-spin 2s linear infinite;
+    }
+    body.state-asking #vx-dial { animation-duration: 3s; animation-direction: reverse; }
     body.state-asking #vx-alert {
       animation: vx-pop .45s ease-out forwards, vx-alertpulse 1.1s .5s ease-in-out infinite;
     }
@@ -137,6 +166,10 @@
       <stop offset=".78" stop-color="#175c87"/>
       <stop offset="1" stop-color="#081b31"/>
     </radialGradient>
+    <mask id="vx-dial-mask" maskUnits="userSpaceOnUse" x="74" y="77" width="52" height="52">
+      <circle cx="100" cy="103" r="23" pathLength="120" fill="none" stroke="white"
+              stroke-width="2.1" stroke-linecap="round" stroke-dasharray=".1 3.9"/>
+    </mask>
     <g id="vx-aerial">
       <path d="M75 64 66 54 61 39 58 16 62 12 67 16 70 35 78 46 83 59Z"
             fill="url(#vx-antenna)" stroke="#101c29" stroke-width="1.7" stroke-linejoin="round"/>
@@ -182,6 +215,14 @@
             <circle cx="52" cy="116" r="2"/><circle cx="100" cy="124" r="2"/><circle cx="148" cy="116" r="2"/>
           </g>
 
+          <!-- Recessed cooling slots and a segmented crown panel. -->
+          <g fill="none" stroke-linecap="round">
+            <path d="M56 96l6-3m-7 8 7-3m-7 8 7-3m76-10 6 3m-6 2 7 3m-7 2 7 3"
+                  stroke="#122235" stroke-width="2.6"/>
+            <path d="m81 63 8 3h22l8-3" class="vx-seam" opacity=".8"/>
+            <path d="M94 61h5m3 0h3" stroke="var(--dot, #59c8f5)" stroke-width="1.6"/>
+          </g>
+
           <!-- specular -->
           <ellipse cx="78" cy="74" rx="16" ry="10" fill="#ffffff" opacity=".10"
                    transform="rotate(-25 78 74)" filter="url(#vx-specBlur)"/>
@@ -189,8 +230,14 @@
           <!-- Central optical assembly. -->
           <circle cx="100" cy="103" r="31" fill="#111f2f" stroke="#0d1723" stroke-width="2"/>
           <circle cx="100" cy="103" r="27" fill="#142438" stroke="url(#vx-lens-rim)" stroke-width="3"/>
-          <circle cx="100" cy="103" r="23" fill="none" stroke="#84a7bf" stroke-width="1.25"
-                  stroke-dasharray="1 3" opacity=".7"/>
+          <circle cx="100" cy="103" r="23" pathLength="120" fill="none" stroke="#718aa0"
+                  stroke-width="1.6" stroke-linecap="round" stroke-dasharray=".1 3.9"/>
+          <g mask="url(#vx-dial-mask)">
+            <g id="vx-dial" fill="none" stroke="var(--dot, #59c8f5)" stroke-width="5">
+              <circle cx="100" cy="103" r="23" pathLength="120" stroke-dasharray="48 72" opacity=".4"/>
+              <circle cx="100" cy="103" r="23" pathLength="120" stroke-dasharray="24 96" stroke-dashoffset="-24"/>
+            </g>
+          </g>
           <path d="M77 91 A26 26 0 0 1 112 80 M123 115 A26 26 0 0 1 87 126"
                 fill="none" stroke="#d1e8f4" stroke-width="1.2" opacity=".55"/>
           <circle cx="100" cy="103" r="19.5" fill="#081421" stroke="#375675"/>
@@ -198,10 +245,11 @@
             <circle cx="100" cy="103" r="18" fill="url(#vx-core)" opacity=".8"/>
             <circle cx="100" cy="103" r="15" fill="url(#vx-iris)" stroke="#94ddf9" stroke-width=".8"/>
             <circle cx="100" cy="103" r="11.5" fill="none" stroke="#c3f1ff" stroke-width=".7" opacity=".55"/>
-            <circle id="vx-eye-glow" cx="100" cy="103" r="10.5" fill="var(--dot, #59c8f5)" opacity="0" filter="url(#vx-glow)"/>
-            <circle cx="100" cy="103" r="7" fill="var(--eye, #ecfcff)" filter="url(#vx-glow)">
-              <animate attributeName="r" values="6;8;6" dur="2.8s" repeatCount="indefinite"/>
-            </circle>
+            <circle id="vx-eye-glow" cx="100" cy="103" r="12" fill="none"
+                    stroke="var(--dot, #59c8f5)" stroke-width="2" opacity=".22" filter="url(#vx-glow)"/>
+            <circle cx="100" cy="103" r="7" fill="#102235" stroke="var(--eye, #aee6ff)" stroke-width="1.4"/>
+            <circle cx="100" cy="103" r="4.3" fill="url(#vx-core)"/>
+            <circle cx="103" cy="107" r="1.3" fill="#fff" opacity=".8"/>
             <path d="M92 96 Q96 92 101 93" fill="none" stroke="#fff" stroke-width="2"
                   stroke-linecap="round" opacity=".85"/>
           </g>
