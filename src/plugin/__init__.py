@@ -98,7 +98,7 @@ def _on_post_llm_call(**kw) -> None:
     response = kw.get("assistant_response")
     if isinstance(response, str) and response.strip():
         _send({"type": "turn_text", "session_id": str(kw.get("session_id") or ""),
-               "platform": str(kw.get("platform") or ""), "text": response[:400]})
+               "platform": str(kw.get("platform") or ""), "text": response[:700]})
 
 
 def register(ctx) -> None:

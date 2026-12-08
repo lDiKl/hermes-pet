@@ -95,6 +95,12 @@ at turn end (`post_llm_call` carries the final answer), and finally to
 `sessions.last_activity_description`. Tool outputs are never previewed. An
 open ask always wins: the yellow question bubble replaces the preview.
 
+The bubble sits in a reserved top zone of the window and never overlaps the
+character. It auto-hides 10 seconds after appearing (questions never
+auto-hide). Clicking a preview expands it into a larger scrollable reading
+view (up to 500 chars); while expanded the auto-hide countdown is paused,
+collapsing resumes it. Dragging the window never triggers the expand.
+
 ## Known limits
 
 - Native Hermes on Windows (%LOCALAPPDATA%\hermes) is not connected (the

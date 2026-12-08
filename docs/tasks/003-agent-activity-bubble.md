@@ -97,3 +97,22 @@ pruning), `src/presence.py` (`profile_home` helper), `src/plugin/__init__.py`
   the agent's last message text; a synthetic ask_open put the yellow question
   bubble in its place (question wins), ask_close with the same request_id
   returned the pet to idle with the preview.
+
+## Design revision (same day, after user feedback)
+
+- The bubble overlapped the character: the pet window grew to 240x364 and the
+  top zone (0..88px) is now reserved for the bubble (#stage starts at 92px);
+  the bubble is wider (226px) with box-sizing:border-box so the collapsed
+  height cap (76px) is exact.
+- The bubble could not be closed: previews now auto-hide 10s after appearing
+  (a fresh preview restarts the countdown); questions never auto-hide.
+- Long messages were cut: the broker preview cap rose to 500 chars and the
+  client no longer truncates; clicking a preview expands it into a larger
+  scrollable reading view (max 300px tall, still inside the window). While
+  expanded the auto-hide countdown is paused; collapsing resumes it. A drag
+  that moved the window (>4px) never counts as an expand click.
+
+Design revision verified: 20/20 browser-harness checks (geometry, expand/
+collapse, drag-vs-click, timing with a 400ms stand-in for the 10s countdown,
+asking/offline behavior) + live OMEN-MAX pixel scans (bubble above the
+character, auto-dismissed after 10s).

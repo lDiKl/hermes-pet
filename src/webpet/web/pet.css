@@ -26,7 +26,7 @@ html, body {
   font-family: 'Segoe UI', sans-serif;
   user-select: none; cursor: default;
 }
-#stage { position: absolute; left: 0; top: 6px; width: 100%; height: 236px; }
+#stage { position: absolute; left: 0; top: 92px; width: 100%; height: 236px; }
 #stage svg { width: 100%; height: 100%; display: block; }
 
 /* name plate: rounded, beveled, with a status dot */
@@ -47,10 +47,13 @@ html, body {
 }
 #badge-label { overflow: hidden; text-overflow: ellipsis; }
 
-/* question bubble above the pet */
+/* question/preview bubble above the pet; the top zone (0..88px) is reserved
+   for it so it never overlaps the character (#stage starts at 92px) */
 #bubble {
-  position: absolute; left: 50%; top: 0; transform: translateX(-50%);
-  max-width: 200px; padding: 5px 9px; z-index: 5;
+  position: absolute; left: 50%; top: 6px; transform: translateX(-50%);
+  box-sizing: border-box;
+  max-width: 226px; max-height: 82px; overflow: hidden;
+  padding: 5px 9px; z-index: 5;
   background: #fffbe8; color: #222; font-size: 11px; line-height: 1.35;
   border: 1px solid #e4d9a8; border-radius: 10px;
   box-shadow: 0 3px 10px rgba(0,0,0,.4);
@@ -60,8 +63,15 @@ html, body {
 /* activity preview variant: calm neutral plate, question style stays yellow */
 #bubble.preview {
   background: #eef2f7; border-color: #b9c6d4; color: #33414f;
-  max-height: 72px; overflow: hidden;
+  cursor: pointer;
 }
+/* click-to-expand: fills most of the window, scrollable, dismiss paused */
+#bubble.expanded {
+  max-width: 232px; max-height: 300px; overflow-y: auto; z-index: 6;
+  box-shadow: 0 6px 18px rgba(0,0,0,.55);
+}
+#bubble.expanded::-webkit-scrollbar { width: 6px; }
+#bubble.expanded::-webkit-scrollbar-thumb { background: #b9c6d4; border-radius: 3px; }
 
 /* context menu */
 #menu {

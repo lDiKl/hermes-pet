@@ -23,7 +23,7 @@ import time
 
 from presence import profile_home
 
-PREVIEW_MAX = 160     # chars kept for the pet bubble
+PREVIEW_MAX = 500     # chars kept for the pet bubble (expanded view reads more)
 ACTIVITY_MAX = 60     # chars for a fallback activity label
 TEXT_CACHE_TTL = 3600.0  # a turn_text event survives this long
 

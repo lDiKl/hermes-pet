@@ -19,7 +19,27 @@
   };
   window.petState = function (state) { applyState(state); };
 
-  var PREVIEW_MAX = 150;
+  var DISMISS_MS = 10000;
+  var dismissTimer = null;
+  var expanded = false;
+
+  function clearDismiss() {
+    if (dismissTimer) { clearTimeout(dismissTimer); dismissTimer = null; }
+  }
+  function scheduleDismiss() {
+    clearDismiss();
+    dismissTimer = setTimeout(function () {
+      dismissTimer = null;
+      expanded = false;
+      bubble.classList.remove('expanded');
+      bubble.classList.add('hidden');
+    }, DISMISS_MS);
+  }
+  function collapse() {
+    expanded = false;
+    bubble.classList.remove('expanded');
+  }
+
   function applyState(state) {
     current = state || current;
     document.body.className = 'state-' + (current.state || 'idle')
@@ -27,21 +47,40 @@
     var question = (current.question || '').trim();
     var preview = (current.preview || '').trim();
     if (current.state === 'asking' && question) {
+      // the question waits for the human: no auto-dismiss, always collapsed
+      clearDismiss();
+      collapse();
       bubble.classList.remove('preview');
       bubbleIcon.textContent = KIND_ICONS[current.kind] || '\u2753';
       bubbleText.textContent = question;
       bubble.classList.remove('hidden');
     } else if (preview && current.state !== 'offline') {
-      // idle/working: show what the agent last said or did (question wins)
+      // idle/working: preview of what the agent last said or did (question wins)
       bubble.classList.add('preview');
       bubbleIcon.textContent = current.state === 'working' ? '\u2699' : '\uD83D\uDCAC';
-      bubbleText.textContent = preview.length > PREVIEW_MAX
-        ? preview.slice(0, PREVIEW_MAX - 1).trimEnd() + '\u2026' : preview;
+      bubbleText.textContent = preview;
       bubble.classList.remove('hidden');
+      if (expanded) clearDismiss();   // reading: countdown stays paused
+      else scheduleDismiss();         // new preview -> fresh 10s countdown
     } else {
+      clearDismiss();
+      collapse();
       bubble.classList.add('hidden');
     }
   }
+
+  // click on the preview bubble toggles the expanded reading view;
+  // while expanded the 10s auto-dismiss is paused, collapsing resumes it.
+  // A drag that moved the window must not count as a click.
+  bubble.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (dragMoved) return;
+    if (current.state === 'asking' || !bubble.classList.contains('preview')) return;
+    expanded = !expanded;
+    bubble.classList.toggle('expanded', expanded);
+    if (expanded) clearDismiss();
+    else scheduleDismiss();
+  });
 
   // --- context menu -------------------------------------------------------
   function api() { return (window.pywebview && window.pywebview.api) || null; }
@@ -72,14 +111,17 @@
 
   // --- drag (left button anywhere moves the window) ------------------------
   var drag = null;
+  var dragMoved = false;
   document.addEventListener('mousedown', function (e) {
     if (e.button !== 0 || e.target.closest('#menu')) return;
     drag = { x: e.screenX, y: e.screenY };
+    dragMoved = false;
   });
   document.addEventListener('mousemove', function (e) {
     if (!drag) return;
     var dx = e.screenX - drag.x, dy = e.screenY - drag.y;
     if (dx === 0 && dy === 0) return;
+    if (Math.abs(dx) + Math.abs(dy) > 4) dragMoved = true;
     drag.x = e.screenX; drag.y = e.screenY;
     var a = api();
     if (a && a.drag_move) a.drag_move(dx, dy);
