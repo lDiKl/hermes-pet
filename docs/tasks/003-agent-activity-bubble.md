@@ -116,3 +116,9 @@ Design revision verified: 20/20 browser-harness checks (geometry, expand/
 collapse, drag-vs-click, timing with a 400ms stand-in for the 10s countdown,
 asking/offline behavior) + live OMEN-MAX pixel scans (bubble above the
 character, auto-dismissed after 10s).
+
+Follow-up (same day): the character was shrunk 20% by user request — window
+240x364 -> 240x317, #stage height 236px -> 189px (the SVG scales to fit, so
+the character renders 164x189 logical instead of 205x236); the bubble zone
+and badge are unchanged. Harness geometry re-verified: bubble still above
+the character, expanded bubble still fits the window.
