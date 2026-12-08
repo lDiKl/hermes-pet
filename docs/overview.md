@@ -1,26 +1,65 @@
-# hermes-pet
+# hermes-pet — installation overview
 
-Питомец Hermes поверх окон Windows показывает, когда агент в WSL работает и когда требуется участие человека. В этом документе собрано описание действующей установки на OMEN-MAX по состоянию на 6 декабря 2026 года. Исходники — в этом репозитории (`src/`, `scripts/`; деплой через `scripts/deploy.sh`), Windows-каталог `C:\Users\dmytr\hermes-pet` — рантайм-копия с персонажами, инструкция — в [README установки](/mnt/c/Users/dmytr/hermes-pet/README.md).
+The Hermes pet on top of Windows windows shows when the WSL agent is working
+and when human involvement is needed. This document describes the current
+installation on OMEN-MAX as of December 8, 2026 (vector era). Sources live in
+this repository (`src/`, `scripts/`; deploy via `scripts/deploy.sh`), the
+Windows directory `C:\Users\dmytr\hermes-pet` is the runtime copy, and the
+user-facing guide is the [installation README](/mnt/c/Users/dmytr/hermes-pet/README.md).
 
-## Как вопрос попадает на рабочий стол
+## How a question reaches the desktop
 
-1. [Плагин win-notify](/home/dmytro/.hermes/plugins/win-notify/__init__.py) получает событие Hermes `on_human_input_request`. Для уточнения, разрешения на команду или запроса sudo он передаёт событие брокеру и отдельно вызывает [Windows toast со звуком](/home/dmytro/.hermes/bin/win-toast.sh). Для поддерживаемых чат-платформ повторный toast подавляется. Доставка toast работает и при закрытом питомце.
-2. [Брокер в WSL](/home/dmytro/.hermes/plugins/win-notify/broker.py) учитывает вопросы по идентификатору запроса и активность по сессии. Высший приоритет у открытого вопроса, затем у работы, затем у простоя. Закрытие запроса приходит через `on_human_input_resolved`. Активность работы определяется событиями до и после вызова модели.
-3. [Окно питомца](/mnt/c/Users/dmytr/hermes-pet/pet.py) на Windows опрашивает `http://localhost:8645/state` примерно раз в секунду. При простое персонаж стоит, во время работы ходит, при вопросе останавливается и показывает пузырь с текстом. Окно и пузырь имеют атрибут Tk `-topmost`. Текст ограничен 140 символами и пятью строками.
+1. The [win-notify plugin](/home/dmytro/.hermes/plugins/win-notify/__init__.py)
+   receives the Hermes `on_human_input_request` event. For a clarification, a
+   command approval, or a sudo request it forwards the event to the broker and
+   separately calls the [Windows toast with sound](/home/dmytro/.hermes/bin/win-toast.sh).
+   For supported chat platforms the duplicate toast is suppressed. Toast
+   delivery works even when the pet is closed.
+2. The [broker in WSL](/home/dmytro/projects/hermes-pet/src/broker.py) (systemd
+   user service) tracks asks by request id and activity per session. Priority:
+   an open ask, then work, then idle. The ask is closed via
+   `on_human_input_resolved`. Work activity is determined by the events before
+   and after the model call. `GET /sessions` additionally lists live
+   conversations discovered from processes, profile databases, and
+   terminal-sessions records ([presence.py](/home/dmytro/projects/hermes-pet/src/presence.py)).
+3. The Windows vector pet
+   ([webpet/host.py](/home/dmytro/projects/hermes-pet/src/webpet/host.py),
+   pywebview + Qt WebEngine) polls `GET /sessions` about once per second and
+   keeps one transparent always-on-top window per live conversation. State is
+   pushed to the page as a `<body>` class; the SVG character is inlined into
+   the page. Each conversation pet also gets its own shell color (tint) so
+   simultaneous pets are distinguishable.
 
-## Сравнение с желаемым поведением
+## History
 
-| Пользовательский сценарий | Что реализовано |
+- 2026-12-06: raster era (Tkinter pet, petdex sprite sheets) verified
+  end-to-end; per-conversation pets introduced (docs/tasks/001).
+- 2026-12-07: in-house vector SVG characters replaced the raster pet; the
+  raster runtime is archived in `C:\Users\dmytr\hermes-pet\legacy-raster\`.
+- 2026-12-08: per-pet shell tints added (docs/tasks/002); documentation
+  translated to English.
+
+## Desired behavior vs implemented (current)
+
+| User scenario | What is implemented |
 |---|---|
-| Увидеть и услышать запрос при свёрнутом терминале | Питомец поверх окон, пузырь с вопросом и отдельный Windows toast со звуком. Сигнал инициирует хук Hermes. |
-| Видеть работу, простой и ожидание ответа | Три состояния и четыре отображаемые анимации: простой, ходьба вправо, ходьба влево, ожидание. Код загружает также набор running, но при отрисовке выбирает четыре перечисленных. |
-| Узнать о вопросе, заданном обычным текстом | Уведомления привязаны к структурированному событию запроса. Для произвольной реплики в конце ответа детектор в плагине отсутствует. |
-| Следить за несколькими сессиями | Брокер хранит все текущие вопросы в памяти. Питомец показывает самый старый открытый вопрос. Отдельных карточек по сессиям, названия проекта и кнопки перехода в нужный терминал в окне нет. Ответ вводится в Hermes. |
-| Успеть до таймаута | Сигнал отправляется при открытии запроса. Обратный отсчёт в окне отсутствует. Срок очистки записи брокера (по умолчанию 30 минут для вопроса и 15 минут для активности) независим от дедлайна диалога Hermes. |
-| Включать аватар по желанию | Есть запуск и остановка через BAT, ярлык автозапуска Windows, перемещение мышью и выход через контекстное меню. Персонажи и кадры хранятся локально. |
-| Получать уведомления на Android и Amazfit T-Rex 3 Pro, держать аватар вторым экраном | Это пожелания из проекта Orest. Android-клиент, пересылка на часы и приложение Zepp OS в исследованной установке отсутствуют. |
-| Расширять решение на другие движки и компьютеры | Интеграция привязана к Hermes в WSL. Нативный Hermes в Windows, Codex и Claude не подключены. Окно запускается из Python-исходника; для переноса всей установки нужны также WSL-плагин, сервис и скрипты. BAT содержит абсолютный путь конкретной машины. |
+| See and hear a request with a minimized terminal | Pet on top of windows, question bubble, and a separate Windows toast with sound. The signal is initiated by the Hermes hook. |
+| See work, idle, and waiting for an answer | One pet per conversation with idle/working/asking states and distinct animations; offline state when the broker is unreachable >=10s. |
+| Learn about a question asked in plain text | Not implemented — notifications are bound to the structured request event only; there is no detector for arbitrary text at the end of an answer. |
+| Follow several sessions at once | One pet per live conversation, each with its own badge tag, question bubble, tray entry, and shell tint color. The answer is still typed in Hermes. |
+| Make it before the timeout | The signal is sent when the ask opens. No countdown in the window. The broker record expiry (30 minutes for an ask, 15 minutes for activity) is independent of the Hermes dialog deadline. |
+| Turn the avatar on/off at will | Start/stop via BAT, Windows autostart shortcut, mouse dragging, tray hide/show, and quit via the context menu. |
+| Get notifications on Android and Amazfit T-Rex 3 Pro | Wish from project Orest; not started. |
+| Extend to other engines and computers | Integration is bound to Hermes in WSL. Native Hermes on Windows, Codex, and Claude are not connected. Moving the whole installation requires the WSL plugin, service, and scripts; the BAT files contain machine-specific absolute paths. |
 
-## Проверка и границы
+## Verification and limits
 
-Сверены README установки, код окна, регистрация хуков и агрегация брокера. При проверке пользовательский сервис `hermes-pet-broker` был активен, а `GET /state` вернул `idle`. При ошибке связи окно тоже показывает `idle`, поэтому один лишь неподвижный персонаж не подтверждает доступность брокера. В ходе этой сверки видимость поверх других приложений, слышимость и задержка до реального таймаута вручную не проверялись.
+Verified on December 8, 2026: broker healthy (`GET /health`), two live
+conversations produced two pets with distinct tints (pixel scan of a desktop
+screenshot: default gray-blue shell vs red shell; state colors unaffected),
+assignments persisted in `session-characters.json` across a client restart.
+
+Limits: the offline state reflects only broker connectivity loss (>=10s), not
+the state of WSL itself; the transparent Qt WebEngine window captures clicks
+over its whole area; visibility on top of other applications and the delay to
+a real timeout were not manually verified during this pass.

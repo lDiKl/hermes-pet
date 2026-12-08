@@ -1,7 +1,20 @@
-# 001. Отдельный питомец для каждого разговора Hermes в WSL
+# 001. Separate pet for each Hermes conversation in WSL
 
-Windows-клиент остаётся запущенным без видимых окон при отсутствии разговоров. Каждой паре «профиль, ID разговора» соответствует один питомец. Два терминала одного разговора делят питомца. Два разговора одного профиля различаются подписью под персонажем, повторённой рядом с вопросом. Команда продолжения использует профиль и полный ID.
+The Windows client stays running without visible windows when there are no
+conversations. Each "profile, conversation ID" pair maps to one pet. Two
+terminals of one conversation share the pet. Two conversations of one profile
+are distinguished by the label under the character, repeated next to the
+question. The resume command uses the profile and the full ID.
 
-Проверки: обнаружение уже открытых CLI после перезапуска, два вопроса независимо друг от друга, закрытие одного разговора, пустой рабочий стол при закрытии последнего, сохранение подписи у оставшегося питомца. Закрытие процесса и отсутствие активности имеют разный смысл.
+Checks: discovery of already-open CLI after restart, two questions independent
+of each other, closing one conversation, empty desktop when the last one
+closes, label preserved for the remaining pet. Process exit and lack of
+activity carry different meanings.
 
-Выполнено 6 декабря 2026 года. На OMEN-MAX после перезапуска обнаружены два ранее открытых разговора default. Временный третий CLI появился до отправки сообщения модели. Два тестовых запроса в разные разговоры дали два видимых пузыря Windows; закрытие тестового клиента вернуло исходную пару. Проверены профиль dev с двумя терминалами одного разговора и переходы Windows-диспетчера 2 → 1 → 0 → 1. Для теста вопросов события подавались на вход брокера.
+Done on December 6, 2026. On OMEN-MAX, two previously open default
+conversations were discovered after a restart. A transient third CLI appeared
+before the message was sent to the model. Two test queries into different
+conversations produced two visible Windows bubbles; closing the test client
+returned to the original pair. Verified the dev profile with two terminals of
+one conversation and dispatcher transitions 2 → 1 → 0 → 1. Question events
+were fed into the broker for the test.

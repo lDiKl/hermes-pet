@@ -1,8 +1,8 @@
-# Контракт векторного персонажа hermes-pet
+# hermes-pet vector character contract
 
-Персонаж — папка `<slug>/` с `character.svg` и `meta.json`.
-Хост (`../host.py`) встраивает SVG в страницу `web/pet.html` и переключает
-состояния классами на `<body>`.
+A character is a `<slug>/` folder with `character.svg` and `meta.json`.
+The host (`../host.py`) inlines the SVG into the `web/pet.html` page and
+switches states with classes on `<body>`.
 
 ## meta.json
 
@@ -10,77 +10,78 @@
 {"name": "Orbitron", "order": 1}
 ```
 
-`order` — порядок раздачи персонажей разговорам (меньше — раньше).
-Папки с `_` в начале игнорируются (шаблоны/черновики).
+`order` — the distribution order of characters to conversations (smaller —
+earlier). Folders starting with `_` are ignored (templates/drafts).
 
 ## character.svg
 
-- Корневой `<svg viewBox="0 0 200 230">` (пропорции свободные, но окно
-  питомца 220×300 — держите персонаж в этой зоне).
-- Прозрачный фон; не задавайте width/height — их даёт страница.
-- Все id и классы префиксуйте (в орбитроне — `vx-`), чтобы SVG не конфликтовал
-  с CSS страницы.
-- Свой `<style>` внутри SVG — разрешён; селекторы состояний используйте
-  от `body.state-*` (стили инлайнового SVG действуют на весь документ).
+- Root `<svg viewBox="0 0 200 230">` (proportions are free, but the pet
+  window is 220×300 — keep the character inside this area).
+- Transparent background; do not set width/height — the page provides them.
+- Prefix all ids and classes (Orbitron uses `vx-`) so the SVG does not
+  conflict with the page CSS.
+- A `<style>` block inside the SVG is allowed; use state selectors based on
+  `body.state-*` (styles of an inline SVG apply to the whole document).
 
-## Состояния
+## States
 
-Хост ставит на `<body>` один класс:
+The host puts one class on `<body>`:
 
-| Класс             | Когда                        | Ожидания от персонажа                |
-|-------------------|------------------------------|--------------------------------------|
-| `state-idle`      | разговор открыт, агент спит  | эмбиент: парение/дыхание, моргание, покачивание антенн |
-| `state-working`   | агент обрабатывает поворот   | движение (орбитрон: качающаяся езда влево-вправо, подсветка глаза в цвет состояния) |
-| `state-asking`    | ждёт ответа человека         | тревога: прыжок/взмах антенн, подсветка глаза, «!»-маркер |
-| `state-offline`   | брокер недоступен >=10s      | страница сама затемняет/обесцвечивает |
+| Class             | When                          | Expectations from the character            |
+|-------------------|-------------------------------|--------------------------------------------|
+| `state-idle`      | conversation open, agent idle | ambient: hover/breathing, blink, antenna sway |
+| `state-working`   | agent processes a turn        | motion (Orbitron: rocking walk left-right, eye glow in the state color) |
+| `state-asking`    | waiting for a human answer    | alarm: hop/antenna wag, eye glow, "!" marker |
+| `state-offline`   | broker unreachable >=10s      | the page dims/desaturates it itself        |
 
-Цвета состояний задаёт страница через CSS-переменные (менять их в
-персонаже не нужно):
+State colors are set by the page via CSS variables (no need to change them
+in the character):
 
-- `--dot` — основной цвет индикаторов и подсветки глаза: `#59c8f5` (idle),
+- `--dot` — main indicator and eye-glow color: `#59c8f5` (idle),
   `#65efb5` (working), `#fbbf24` (asking), `#8a93a0` (offline);
-- `--eye` — цвет зрачка/конуров/спутника: `#aee6ff` (idle, фолбэк),
+- `--eye` — pupil/cone/satellite color: `#aee6ff` (idle, fallback),
   `#bbffe2` (working), `#fde68a` (asking), `#8a93a0` (offline).
 
-В персонаже используйте `var(--dot, #59c8f5)` с фолбэком — тогда SVG
-остаётся пригодным для просмотра standalone.
+In the character use `var(--dot, #59c8f5)` with a fallback — then the SVG
+remains suitable for standalone viewing.
 
-## Цвет корпуса (tint)
+## Shell color (tint)
 
-Хост назначает каждому питомцу цвет корпуса, чтобы одновременно открытые
-разговоры различались: первый — стандартный (без класса), остальные идут
-по порядку `red, yellow, green, purple, orange, cyan` (см. `TINT_ORDER`
-в `../host.py`), затем цвет повторяется. Механика: класс `tint-<имя>` на
-`<body>` + CSS-переменные из `web/pet.css`.
+The host assigns each pet a shell color so that simultaneously open
+conversations are distinguishable: the first is the standard one (no class),
+the rest follow the order `red, yellow, green, purple, orange, cyan` (see
+`TINT_ORDER` in `../host.py`), then the color repeats. Mechanics: a
+`tint-<name>` class on `<body>` + CSS variables from `web/pet.css`.
 
-Чтобы персонаж поддерживал tint, задавайте его «оболочечные» цвета через
-те же переменные с фолбэком (в орбитроне — `vx-sh1..4`, `vx-ring-hi/lo`,
-`vx-ant-hi/lo`, швы/заклёпки — `vx-seam`/`vx-rivet`):
+For a character to support tints, define its "shell" colors through the same
+variables with a fallback (in Orbitron — `vx-sh1..4`, `vx-ring-hi/lo`,
+`vx-ant-hi/lo`, seams/rivets — `vx-seam`/`vx-rivet`):
 
 ```css
 .vx-sh1 { stop-color: var(--shell-1, #64809e); }
 ```
 
-Переменные: `--shell-1..4` (градиент тела), `--ring-hi/--ring-lo`
-(кольца, швы, заклёпки), `--ant-hi/--ant-lo` (антенны). Цвета состояний
-`--dot`/`--eye` tint не трогает — индикаторы остаются state-сигналами.
+Variables: `--shell-1..4` (body gradient), `--ring-hi/--ring-lo` (rings,
+seams, rivets), `--ant-hi/--ant-lo` (antennas). The state colors `--dot`/
+`--eye` are not touched by tints — the indicators remain state signals.
 
-## Анимации
+## Animations
 
-- Эмбиент (всегда): CSS `@keyframes` + `animation` на обёртках-группах
-  (`vx-bob`, `vx-tilt`, …) либо SMIL (`<animate>`, `<animateMotion>`) —
-  WebView2 поддерживает и то, и другое.
-- Состояния: селекторы `body.state-working #vx-walk { animation: ... }`.
-  Для transform-анимаций на SVG-элементах обязательны
-  `transform-box: view-box` и явный `transform-origin`.
-- Пузырь вопроса с текстом рисует страница (не персонаж); «!»-маркер —
-  часть персонажа в состоянии asking.
+- Ambient (always): CSS `@keyframes` + `animation` on wrapper groups
+  (`vx-bob`, `vx-tilt`, …) or SMIL (`<animate>`, `<animateMotion>`) —
+  Qt WebEngine (Chromium-based) supports both.
+- States: selectors like `body.state-working #vx-walk { animation: ... }`.
+  For transform animations on SVG elements, `transform-box: view-box` and an
+  explicit `transform-origin` are required.
+- The question bubble with text is drawn by the page (not the character); the
+  "!" marker is part of the character in the asking state.
 
-## Проверка
+## Verification
 
-1. Статика: `rsvg-convert -w 400 character.svg -o preview.png` (SMIL/CSS-состояния в статике не видны).
-2. Живьём: откройте `web/pet.html` в браузере, в консоли:
-   `petUpdate({svg: document.querySelector... })` — или проще запустить
-   хост и переключать состояние через брокер
+1. Static: `rsvg-convert -w 400 character.svg -o preview.png` (SMIL/CSS
+   states are not visible in a static render).
+2. Live: open `web/pet.html` in a browser, in the console:
+   `petUpdate({svg: document.querySelector... })` — or simpler, start the
+   host and switch the state via the broker
    (`POST /event {"type":"ask_open",...}`).
-3. Скриншот рабочего стола + пиксельная проверка цветов (см. историю коммитов).
+3. Desktop screenshot + pixel color check (see the commit history).

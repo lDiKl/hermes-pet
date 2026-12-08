@@ -1,167 +1,168 @@
 # hermes-pet
 
-Питомец Hermes поверх окон Windows + Windows-toast уведомления: показывают,
-когда агент в WSL работает, простаивает или ждёт человека (clarify / approval /
-sudo). Решение проблемы «вопрос задан в свёрнутом терминале — никто не ответил
-— сессия отвалилась по таймауту».
+Hermes pet on top of Windows windows + Windows toast notifications: they show
+when the WSL agent is working, idle, or waiting for a human (clarify / approval /
+sudo). Solves the "question asked in a minimized terminal — nobody answered —
+session timed out" problem.
 
-Конвейер: observer hooks Hermes → плагин `win-notify` → брокер (WSL,
-127.0.0.1:8645) → (a) Windows toast со звуком, (b) векторный питомец на Windows
-(прозрачные окна Qt WebEngine, SVG-персонажи).
+Pipeline: Hermes observer hooks → `win-notify` plugin → broker (WSL,
+127.0.0.1:8645) → (a) Windows toast with sound, (b) vector pet on Windows
+(transparent Qt WebEngine windows, SVG characters).
 
-## Это источник правды
+## This is the source of truth
 
-Репозиторий содержит все исходники. Рабочие локации — копии, которые ставит
+The repository contains all sources. Working locations are copies installed by
 `scripts/deploy.sh`:
 
-| Исходник (репо)                            | Куда деплоится                                          |
+| Source (repo)                            | Deployed to                                          |
 |--------------------------------------------|----------------------------------------------------------|
 | `src/plugin/` (plugin.yaml, __init__.py)   | `~/.hermes/plugins/win-notify/`                          |
 | `src/broker.py`                            | systemd user unit `hermes-pet-broker.service`            |
 | `src/win-toast.sh`                         | `~/.hermes/bin/win-toast.sh`                             |
 | `src/webpet/` (host, web, characters)      | `C:\Users\dmytr\hermes-pet\webpet\`                      |
-| `src/orbitron.ico`                         | `...\webpet\orbitron.ico` (иконка трея; генерится из `src/webpet/characters/orbitron/icon.svg` скриптом `scripts/make-tray-icon.py`) |
+| `src/orbitron.ico`                         | `...\webpet\orbitron.ico` (tray icon; generated from `src/webpet/characters/orbitron/icon.svg` by `scripts/make-tray-icon.py`) |
 | `scripts/win/*` (bat/ps1)                  | `C:\Users\dmytr\hermes-pet\` (start/stop/kill/startup)   |
 
-Правки — только здесь, затем `bash scripts/deploy.sh` и перезапуск пета
-(stop-pet.bat / start-pet.bat в Windows-папке).
+Edit only here, then `bash scripts/deploy.sh` and restart the pet
+(stop-pet.bat / start-pet.bat in the Windows folder).
 
-## Структура
+## Structure
 
     src/
-      plugin/        Hermes-плагин win-notify (hooks -> брокер + toast)
-      broker.py      агрегатор состояний (stdlib http, asking>working>idle, TTL)
-      webpet/        векторный питомец для Windows
-        host.py      хост: окна Qt WebEngine на сессию, pystray-трей, poll брокера
-        web/         pet.html/css/js (плашка, пузырь вопроса, меню, drag)
-        characters/  SVG-персонажи: <slug>/character.svg + meta.json
-      win-toast.sh   WinRT toast из WSL (PowerShell 5.1, base64 против mojibake)
+      plugin/        Hermes win-notify plugin (hooks -> broker + toast)
+      broker.py      state aggregator (stdlib http, asking>working>idle, TTL)
+      presence.py    live-conversation discovery (processes, profile DB, terminal-sessions)
+      webpet/        vector pet for Windows
+        host.py      host: Qt WebEngine window per session, pystray tray, broker polling
+        web/         pet.html/css/js (badge, question bubble, menu, drag)
+        characters/  SVG characters: <slug>/character.svg + meta.json
+      win-toast.sh   WinRT toast from WSL (PowerShell 5.1, base64 against mojibake)
     scripts/
-      deploy.sh      установка в рабочие локации (идемпотентен)
-      enable-profile.sh  подключение плагина в именованный профиль
-      win/           Windows-скрипты запуска/остановки/автозагрузки
+      deploy.sh      install to working locations (idempotent)
+      enable-profile.sh  wire the plugin into a named profile
+      make-tray-icon.py  regenerate orbitron.ico from the character icon art
+      win/           Windows start/stop/autostart scripts
     systemd/
       hermes-pet-broker.service
     docs/
-      overview.md    обзор действующей установки (растровый период, 2026-12-06)
+      overview.md    installation overview (current state)
+      tasks/         records of completed tasks
 
-## Персонажи (векторные, свои)
+## Characters (vector, in-house)
 
-Готовые спрайтшиты из petdex больше не скачиваются — персонажи создаются
-сами и лежат в репозитории: `src/webpet/characters/<slug>/`.
+Ready-made sprite sheets from petdex are no longer downloaded — characters are
+created in-house and live in the repository: `src/webpet/characters/<slug>/`.
 
-Каждый персонаж — папка:
-- `character.svg` — векторный персонаж (viewBox ~200×230, прозрачный фон);
-- `meta.json` — `{"name": "...", "order": N}` (порядок выдачи разговорам).
+Each character is a folder:
+- `character.svg` — vector character (viewBox ~200×230, transparent background);
+- `meta.json` — `{"name": "...", "order": N}` (distribution order to conversations).
 
-Контракт анимаций (см. `src/webpet/characters/README.md`):
-- состояние приходит классом на `<body>`: `state-idle`, `state-working`,
+Animation contract (see `src/webpet/characters/README.md`):
+- state arrives as a class on `<body>`: `state-idle`, `state-working`,
   `state-asking`, `state-offline`;
-- цвета состояний — CSS-переменные страницы `--dot` / `--eye`
-  (idle — синий, working — зелёный, asking — жёлтый, offline — серый);
-- эмбиент-анимации (парение, моргание, пульс ядра, спутник, покачивание
-  антенн) — всегда; движения состояний (ходьба, прыжок, «!»-пузырь,
-  подсветка глаза в цвет состояния) — только в своём состоянии;
-- id/classes внутри SVG префиксуются (у нескольких окон один документ не
-  делится, но префикс защищает при будущем рендере нескольких персонажей).
+- state colors are page CSS variables `--dot` / `--eye`
+  (idle — blue, working — green, asking — yellow, offline — gray);
+- ambient animations (hover, blink, core pulse, satellite, antenna sway) —
+  always on; state motions (walk, hop, "!" bubble, eye glow in the state
+  color) — only in their state;
+- ids/classes inside the SVG are prefixed (several windows do not share one
+  document, but the prefix protects against future multi-character rendering).
 
-Персонаж можно смотреть в браузере напрямую: класс состояния добавляется
-вручную (`<body class="state-asking">` обёртка не нужна — открывайте SVG
-через test-harness `web/pet.html` или просто правьте класс в devtools).
+A character can be viewed directly in a browser: add the state class manually
+(`<body class="state-asking">` — no wrapper needed; open the SVG through the
+test harness `web/pet.html` or just edit the class in devtools).
 
-## Состояния пета
+## Pet states
 
-Брокер: asking > working > idle (+ offline при потере связи >10s).
-Окно питомца на каждый живой разговор (GET /sessions):
+Broker: asking > working > idle (+ offline when the connection is lost >10s).
+One pet window per live conversation (GET /sessions):
 
-| Состояние | Цвет точек | Анимация персонажа                    |
-|-----------|------------|----------------------------------------|
-| idle      | синий      | парение, моргание, пульс ядра, покачивание антенн |
-| working   | зелёный    | качающаяся ходьба влево-вправо, зелёная подсветка глаза |
-| asking    | жёлтый     | прыжок, взмах антенн, жёлтая подсветка глаза, «!», пузырь с вопросом |
-| offline   | серый      | затухание/серый фильтр, анимации на паузе |
+| State   | Dot color | Character animation                          |
+|---------|-----------|----------------------------------------------|
+| idle    | blue      | hover, blink, core pulse, antenna sway       |
+| working | green     | rocking walk left-right, green eye glow      |
+| asking  | yellow    | hop, antenna wag, yellow eye glow, "!", question bubble |
+| offline | gray      | fade/gray filter, animations paused          |
 
-## Известные границы
+## Known limits
 
-- Нативный Hermes на Windows (%LOCALAPPDATA%\hermes) не подключён (toast-скрипт
-  bash-специфичен). Codex/Claude не подключены.
-- Детектора «вопроса обычным текстом» нет — сигнал только от структурированных
-  хуков on_human_input_request.
-- Offline-состояние отражает только потерю связи с брокером (>=10s), не
-  состояние самого WSL.
-- Путь Windows-папки задаётся env `HERMES_PET_WIN_DIR` (по умолчанию
+- Native Hermes on Windows (%LOCALAPPDATA%\hermes) is not connected (the
+  toast script is bash-specific). Codex/Claude are not connected.
+- There is no "question in plain text" detector — the signal comes only from
+  the structured on_human_input_request hooks.
+- The offline state reflects only the loss of connection to the broker (>=10s),
+  not the state of WSL itself.
+- The Windows folder path is set by env `HERMES_PET_WIN_DIR` (default
   C:\Users\dmytr\hermes-pet).
-- Прозрачное окно Qt WebEngine перехватывает клики на всей своей площади
-  (даже на прозрачных пикселях) — окна размером с питомца, это приемлемо.
+- The transparent Qt WebEngine window captures clicks across its whole area
+  (even on transparent pixels) — windows are pet-sized, this is acceptable.
 
-## Эксплуатация
+## Operations
 
-- Состояние брокера: `GET http://localhost:8645/state`;
-  форс состояния: `POST /test/state {"state":"asking","question":"тест","ttl":20}`,
-  сброс `{"clear":true}`.
-- Отладка пета: `C:\Users\dmytr\hermes-pet\webpet\host.log` (хост) и
-  `session-characters.json` (назначение персонажей сессиям).
-- Брокер: `systemctl --user restart hermes-pet-broker`.
-- Окружением Windows-питомца управляет deploy.sh. Вручную: `python -m venv .venv`,
-  затем `.venv\Scripts\pip install "pywebview[pyside6]>=6.2.1" pystray pillow`.
-- Подробности установки: `docs/overview.md` (историческая справка) и
-  `C:\Users\dmytr\hermes-pet\README.md`.
+- Broker state: `GET http://localhost:8645/state`;
+  force state: `POST /test/state {"state":"asking","question":"test","ttl":20}`,
+  reset `{"clear":true}`.
+- Pet debugging: `C:\Users\dmytr\hermes-pet\webpet\host.log` (host) and
+  `session-characters.json` (character/tint assignments per session).
+- Broker: `systemctl --user restart hermes-pet-broker`.
+- The Windows pet environment is managed by deploy.sh. Manually: `python -m venv .venv`,
+  then `.venv\Scripts\pip install "pywebview[pyside6]>=6.2.1" pystray pillow`.
+- Installation details: `docs/overview.md` and `C:\Users\dmytr\hermes-pet\README.md`.
 
-### Общение через питомца
+### Interacting through the pet
 
-Правый клик по питомцу открывает меню: «Продолжить этот чат»
-(`hermes chat --resume <id>` в отдельном терминале Windows), «Другие
-разговоры…», «Начать новый чат», «Скрыть вопрос агента» (сбрасывает все
-ask-и сессии в брокере — если вопрос завис), «Скрыть питомцев»,
-«Завершить Hermes Pet».
-Левая кнопка с перетаскиванием двигает окно питомца. По умолчанию
-используется Ubuntu-MAX и CLI основного профиля в
-/home/dmytro/.local/bin/hermes. Путь и дистрибутив можно переопределить
-переменными Windows HERMES_PET_CLI и HERMES_PET_DISTRO.
+Right-click on the pet opens a menu (the UI is Russian): continue this chat
+(`hermes chat --resume <id>` in a separate Windows terminal), other
+conversations, start a new chat, hide the agent question (resets all asks of
+the session in the broker — for a stuck question), hide pets, quit Hermes Pet.
+Left-button drag moves the pet window. By default Ubuntu-MAX and the main
+profile CLI at /home/dmytro/.local/bin/hermes are used. Path and distribution
+can be overridden with the Windows env vars HERMES_PET_CLI and HERMES_PET_DISTRO.
 
-### Питомцы открытых разговоров
+### Pets of open conversations
 
-Windows-клиент стартует через HermesPet.lnk и остаётся в фоне с нулём окон
-(со скрытым служебным окном), пока брокер не обнаружит живые разговоры.
-Петы отображаются поверх окон, а управление доступно через значок Hermes Pet
-в области уведомлений. Под каждым
-персонажем — плашка с профилем и стабильной восьмизначной меткой разговора;
-та же подпись есть у вопроса в toast.
+The Windows client starts via HermesPet.lnk and stays in the background with
+zero windows (with a hidden keepalive window) until the broker discovers live
+conversations. Pets display on top of windows, and control is available through
+the Hermes Pet icon in the notification area. Under each character is a badge
+with the profile and a stable eight-character conversation tag; the same tag
+appears on the toast question.
 
-Брокер отдаёт список через GET /sessions. Gateway CLI обнаруживается по
-живому процессу Hermes, открытому файлу базы профиля и свежей записи
-terminal-sessions для его TTY (штатная настройка session.terminal_continue).
-Также поддерживаются живые записи CLI/TUI в runtime/active_sessions.json.
-При потере брокера >=10s питомцы переходят в offline-состояние и продолжают
-искать связь.
+The broker serves the list via GET /sessions. The gateway CLI is discovered by
+a live Hermes process, an open profile database file, and a fresh
+terminal-sessions record for its TTY (the standard session.terminal_continue
+setting). Live CLI/TUI records in runtime/active_sessions.json are also
+supported. When the broker is lost for >=10s, pets switch to the offline state
+and keep looking for connectivity.
 
-Чтобы включить уведомления в существующем именованном профиле, выполните
-`scripts/enable-profile.sh ИМЯ` из WSL. На OMEN-MAX наблюдатель установлен
-для default, dev и reviewer. При изменении кода наблюдателя установите
-новую версию в используемые профили.
+To enable notifications in an existing named profile, run
+`scripts/enable-profile.sh NAME` from WSL. On OMEN-MAX the observer is
+installed for default, dev, and reviewer. When the observer code changes,
+install the new version into the profiles in use.
 
-### Персонажи одновременных разговоров
+### Characters of simultaneous conversations
 
-Первый разговор получает первого свободного персонажа (порядок — meta.json
-`order`). Когда разговор закрывается, персонаж освобождается; назначения
-живых сессий сохраняются при перезапуске клиента
-(`webpet/session-characters.json`). Если персонажей меньше, чем разговоров,
-излишние окна получают дубликат первого.
+The first conversation gets the first free character (order — meta.json
+`order`). When a conversation closes, the character is freed; assignments of
+live sessions persist across client restarts (`webpet/session-characters.json`,
+values are `{"slug", "tint"}` objects; legacy plain strings are read as
+tint=null). If there are fewer characters than conversations, extra windows get
+a duplicate of the first.
 
-Чтобы одновременно открытые разговоры было легко различать, каждому
-питомцу назначается цвет корпуса (tint): первый остаётся стандартным
-серо-синим, следующий — красным, затем жёлтым, зелёным, фиолетовым,
-оранжевым и голубым; при исчерпании палитры цвета повторяются по кругу.
-Освободившийся цвет переходит новому разговору. Цвет задаётся классом
-`body.tint-<имя>` и CSS-переменными `--shell-*`, `--ring-*`, `--ant-*`
-(контракт — в `src/webpet/characters/README.md`); цвета состояний
-(`--dot`/`--eye`) при этом не меняются.
+To make simultaneously open conversations easy to distinguish, each pet is
+assigned a shell color (tint): the first stays the standard gray-blue, the next
+is red, then yellow, green, purple, orange, and cyan; when the palette is
+exhausted, colors repeat cyclically. A freed color goes to a new conversation.
+The color is set by the `body.tint-<name>` class and the CSS variables
+`--shell-*`, `--ring-*`, `--ant-*` (contract — in
+`src/webpet/characters/README.md`); the state colors (`--dot`/`--eye`) are not
+changed.
 
-### Управление из области уведомлений Windows
+### Control from the Windows notification area
 
-Значок Orbitron («Hermes Pet», pystray) остаётся рядом с часами или в
-скрытых значках, пока запущен клиент. Щелчок любой кнопкой открывает меню со
-статусом брокера, количеством разговоров и переходом в выбранный чат.
-«Скрыть питомцев» убирает окна до команды «Показать питомцев». Отдельные
-системные уведомления Hermes продолжают поступать. «Завершить Hermes Pet»
-закрывает клиент. Для повторного запуска — start-pet.bat.
+The Orbitron icon ("Hermes Pet", pystray) stays next to the clock or in hidden
+icons while the client runs. A click with any button opens a menu with the
+broker status, the conversation count, and jumping to the selected chat.
+"Hide pets" removes the windows until "Show pets". Separate Hermes system
+notifications keep arriving. "Quit Hermes Pet" closes the client. To restart —
+start-pet.bat.

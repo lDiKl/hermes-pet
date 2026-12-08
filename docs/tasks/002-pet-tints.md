@@ -1,26 +1,25 @@
-# 002. Цвет корпуса питомца (tint) для различения разговоров
+# 002. Pet shell color (tint) for distinguishing conversations
 
-Каждому одновременно открытому разговору назначается цвет корпуса
-персонажа: первый питомец остаётся стандартным серо-синим, второй —
-красным, третий — жёлтым, четвёртый — зелёным, далее фиолетовый,
-оранжевый и голубой (`TINT_ORDER` в `src/webpet/host.py`). При исчерпании
-палитры цвета повторяются по кругу; освободившийся цвет переходит новому
-разговору.
+Each simultaneously open conversation is assigned a shell color of the
+character: the first pet stays the standard gray-blue, the second is red, the
+third yellow, the fourth green, then purple, orange, and cyan (`TINT_ORDER` in
+`src/webpet/host.py`). When the palette is exhausted, colors repeat cyclically;
+a freed color goes to a new conversation.
 
-Механика: класс `tint-<имя>` на `<body>` и CSS-переменные `--shell-1..4`,
-`--ring-hi/lo`, `--ant-hi/lo` в `web/pet.css`. В `character.svg` орбитрона
-оболочечные цвета (градиент сферы, кольца, антенны, швы, заклёпки) берутся
-из этих переменных с фолбэком на исходные серо-синие значения, поэтому
-standalone-рендер и состояния (`--dot`/`--eye`) не изменились.
+Mechanics: a `tint-<name>` class on `<body>` and the CSS variables
+`--shell-1..4`, `--ring-hi/lo`, `--ant-hi/lo` in `web/pet.css`. In Orbitron's
+`character.svg`, the shell colors (sphere gradient, rings, antennas, seams,
+rivets) are taken from these variables with a fallback to the original
+gray-blue values, so the standalone render and the states (`--dot`/`--eye`)
+are unchanged.
 
-Назначения сохраняются в `session-characters.json` в формате
-`{"slug": ..., "tint": ...}`; старые строковые значения читаются как
-`tint=null` и мигрируют при первом обновлении.
+Assignments are stored in `session-characters.json` as
+`{"slug": ..., "tint": ...}`; old plain-string values are read as `tint=null`
+and migrate on the first update.
 
-Проверено 8 декабря 2026 года: модульный тест назначения (порядок
-цветов, переиспользование после закрытия, стабильность после перезапуска,
-миграция legacy, цикл при >7 разговорах, payload petUpdate) — все пройдены;
-browser-harnesscomputed-стили всех семи tint-классов и совместимость
-с состояниями working/asking; пиксельное сканирование живого экрана на
-OMEN-MAX: два открытых разговора — усреднённый тон сферы 208° (дефолт)
-и 326° (красный), state-цвета точек не затронуты.
+Verified on December 8, 2026: unit test of the assignment (color order,
+reuse after closing, stability after restart, legacy migration, cycling for
+>7 conversations, petUpdate payload) — all passed; browser-harness computed
+styles for all seven tint classes and compatibility with the working/asking
+states; pixel scan of the live screen on OMEN-MAX: two open conversations —
+average sphere hue 208° (default) and 326° (red), state dot colors unaffected.
