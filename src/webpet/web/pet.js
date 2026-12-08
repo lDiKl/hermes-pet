@@ -9,17 +9,20 @@
   var bubbleText = document.getElementById('bubble-text');
   var menu = document.getElementById('menu');
   var current = { state: 'idle', kind: '', question: '' };
+  var currentTint = null;
 
   window.petUpdate = function (init, state) {
     stage.innerHTML = init.svg || '';
     badgeLabel.textContent = init.label || '';
+    currentTint = init.tint || null;
     applyState(state);
   };
   window.petState = function (state) { applyState(state); };
 
   function applyState(state) {
     current = state || current;
-    document.body.className = 'state-' + (current.state || 'idle');
+    document.body.className = 'state-' + (current.state || 'idle')
+      + (currentTint ? ' tint-' + currentTint : '');
     if (current.state === 'asking' && current.question) {
       bubbleIcon.textContent = KIND_ICONS[current.kind] || '\u2753';
       bubbleText.textContent = current.question;

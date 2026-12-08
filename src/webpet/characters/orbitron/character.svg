@@ -54,6 +54,19 @@
     .vx-eye  { fill: var(--eye, #aee6ff); transition: fill .5s; }
     .vx-core-mid { stop-color: var(--dot, #59c8f5); transition: stop-color .5s; }
 
+    /* shell tints: the host sets the shell, ring and antenna CSS vars per
+       pet (see web/pet.css); fallbacks keep the default gray-blue shell */
+    .vx-sh1 { stop-color: var(--shell-1, #64809e); }
+    .vx-sh2 { stop-color: var(--shell-2, #3d5876); }
+    .vx-sh3 { stop-color: var(--shell-3, #24374d); }
+    .vx-sh4 { stop-color: var(--shell-4, #131e2c); }
+    .vx-ring-hi { stop-color: var(--ring-hi, #8aa5bf); }
+    .vx-ring-lo { stop-color: var(--ring-lo, #31465e); }
+    .vx-ant-hi { stop-color: var(--ant-hi, #9db8d2); }
+    .vx-ant-lo { stop-color: var(--ant-lo, #3a5470); }
+    .vx-seam { stroke: var(--ring-hi, #7fa0c0); }
+    .vx-rivet { fill: var(--ring-hi, #8fb0d0); }
+
     /* working: rocking walk left-right, shadow follows, green eye glow */
     body.state-working #vx-walk,
     body.state-working #vx-shadow { animation: vx-walkx 2.4s ease-in-out infinite; }
@@ -82,10 +95,10 @@
   ]]></style>
   <defs>
     <radialGradient id="vx-body" cx="40%" cy="35%" r="80%">
-      <stop offset="0%"  stop-color="#64809e"/>
-      <stop offset="30%" stop-color="#3d5876"/>
-      <stop offset="65%" stop-color="#24374d"/>
-      <stop offset="100%" stop-color="#131e2c"/>
+      <stop offset="0%"  class="vx-sh1" stop-color="#64809e"/>
+      <stop offset="30%" class="vx-sh2" stop-color="#3d5876"/>
+      <stop offset="65%" class="vx-sh3" stop-color="#24374d"/>
+      <stop offset="100%" class="vx-sh4" stop-color="#131e2c"/>
     </radialGradient>
     <radialGradient id="vx-core" cx="50%" cy="50%" r="50%">
       <stop offset="0%"  stop-color="#ffffff"/>
@@ -94,14 +107,14 @@
       <stop offset="100%" stop-color="#1f7fb8" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="vx-ring" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%"   stop-color="#8aa5bf"/>
-      <stop offset="45%"  stop-color="#31465e"/>
-      <stop offset="55%"  stop-color="#31465e"/>
-      <stop offset="100%" stop-color="#8aa5bf"/>
+      <stop offset="0%"   class="vx-ring-hi" stop-color="#8aa5bf"/>
+      <stop offset="45%"  class="vx-ring-lo" stop-color="#31465e"/>
+      <stop offset="55%"  class="vx-ring-lo" stop-color="#31465e"/>
+      <stop offset="100%" class="vx-ring-hi" stop-color="#8aa5bf"/>
     </linearGradient>
     <linearGradient id="vx-antenna" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%"   stop-color="#9db8d2"/>
-      <stop offset="100%" stop-color="#3a5470"/>
+      <stop offset="0%"   class="vx-ant-hi" stop-color="#9db8d2"/>
+      <stop offset="100%" class="vx-ant-lo" stop-color="#3a5470"/>
     </linearGradient>
     <filter id="vx-glow" x="-80%" y="-80%" width="260%" height="260%">
       <feGaussianBlur stdDeviation="4" result="b"/>
@@ -161,11 +174,11 @@
                   stroke-width="1.5" opacity=".15"/>
 
           <!-- seams + rivets -->
-          <g fill="none" stroke="#7fa0c0" stroke-width="1" opacity=".3">
+          <g class="vx-seam" fill="none" stroke="#7fa0c0" stroke-width="1" opacity=".3">
             <ellipse cx="100" cy="108" rx="56" ry="16"/>
             <ellipse cx="100" cy="108" rx="20" ry="56"/>
           </g>
-          <g fill="#8fb0d0" opacity=".55">
+          <g class="vx-rivet" fill="#8fb0d0" opacity=".55">
             <circle cx="52" cy="116" r="2"/><circle cx="100" cy="124" r="2"/><circle cx="148" cy="116" r="2"/>
           </g>
 

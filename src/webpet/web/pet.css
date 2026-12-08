@@ -10,6 +10,16 @@ body.state-working { --dot: #65efb5; --eye: #bbffe2; }
 body.state-asking { --dot: #fbbf24; --eye: #fde68a; }
 body.state-offline { --dot: #8a93a0; --eye: #8a93a0; }
 
+/* Per-pet shell tints: the host assigns one tint per conversation so
+   simultaneous pets are distinguishable. No class = default gray-blue.
+   Colors are hue-shifted variants of the character's base shell palette. */
+body.tint-red    { --shell-1: #b84a53; --shell-2: #90232c; --shell-3: #5f1218; --shell-4: #37080c; --ring-hi: #d7727b; --ring-lo: #721d24; --ant-hi: #ea858e; --ant-lo: #88222a; }
+body.tint-yellow { --shell-1: #cdb75d; --shell-2: #be9e1d; --shell-3: #8d730d; --shell-4: #635005; --ring-hi: #e8d58a; --ring-lo: #9e8419; --ant-hi: #f7e6a0; --ant-lo: #b6981c; }
+body.tint-green  { --shell-1: #4ab865; --shell-2: #23903e; --shell-3: #125f25; --shell-4: #083714; --ring-hi: #72d78b; --ring-lo: #1d7232; --ant-hi: #85ea9e; --ant-lo: #22883b; }
+body.tint-purple { --shell-1: #854ab8; --shell-2: #5d2390; --shell-3: #3b125f; --shell-4: #210837; --ring-hi: #a872d7; --ring-lo: #4a1d72; --ant-hi: #bb85ea; --ant-lo: #582288; }
+body.tint-orange { --shell-1: #be7d4e; --shell-2: #9b5522; --shell-3: #6a3611; --shell-4: #422008; --ring-hi: #dca178; --ring-lo: #7d451c; --ant-hi: #eeb48b; --ant-lo: #935121; }
+body.tint-cyan   { --shell-1: #4aa9b8; --shell-2: #238190; --shell-3: #12555f; --shell-4: #083137; --ring-hi: #72c9d7; --ring-lo: #1d6772; --ant-hi: #85dcea; --ant-lo: #227b88; }
+
 html, body {
   margin: 0; padding: 0; width: 100%; height: 100%;
   background: transparent; overflow: hidden;

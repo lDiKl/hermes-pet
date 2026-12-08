@@ -45,6 +45,9 @@ TASKBAR_GAP = 56
 DISTRO = os.environ.get("HERMES_PET_DISTRO", "Ubuntu-MAX")
 CLI = os.environ.get("HERMES_PET_CLI", "/home/dmytro/.local/bin/hermes")
 OFFLINE_AFTER = 10.0
+# Tint order for simultaneous pets: first conversation keeps the default
+# gray-blue shell, each next one gets the next color; cycles when exhausted.
+TINT_ORDER = [None, "red", "yellow", "green", "purple", "orange", "cyan"]
 
 log = logging.getLogger("webpet")
 
@@ -154,8 +157,15 @@ class Desktop:
         except OSError:
             pass
 
+    @staticmethod
+    def _norm_assignment(value):
+        """Saved value is {"slug", "tint"}; legacy plain strings mean tint=None."""
+        if isinstance(value, dict):
+            return value.get("slug"), value.get("tint")
+        return value, None
+
     # --- windows -----------------------------------------------------------
-    def create_record(self, key, slug, svg, label, row):
+    def create_record(self, key, slug, svg, label, row, tint=None):
         api = Api(self, key)
         x, y = slot_position(len(self.windows), self.sw, self.sh)
         win = webview.create_window(
@@ -163,7 +173,8 @@ class Desktop:
             frameless=True, on_top=True, transparent=True, focus=False,
             shadow=False, resizable=False, easy_drag=False, hidden=True, js_api=api)
         rec = {"win": win, "slug": slug, "svg": svg, "label": label, "key": key,
-               "last": None, "row": row, "init_sent": False, "x": x, "y": y}
+               "tint": tint, "last": None, "row": row, "init_sent": False,
+               "x": x, "y": y}
         self.windows[key] = rec
 
         def on_loaded():
@@ -206,27 +217,37 @@ class Desktop:
             svg_by_slug = {slug: svg for slug, svg, _ in self.characters}
             saved = self.load_assignments()
             used = {rec["slug"] for rec in self.windows.values()}
+            used_tints = {rec.get("tint") for rec in self.windows.values()}
             free = [s for s in available if s not in used]
-            ordered = sorted(row_map, key=lambda k: saved.get("/".join(k)) not in free)
+            ordered = sorted(row_map,
+                             key=lambda k: self._norm_assignment(saved.get("/".join(k)))[0] not in free)
             new_saved = {}
             for key in ordered:
                 row = row_map[key]
+                jkey = "/".join(key)
                 rec = self.windows.get(key)
                 if rec is not None:
                     rec["row"] = row
-                    new_saved["/".join(key)] = rec["slug"]
+                    new_saved[jkey] = {"slug": rec["slug"], "tint": rec.get("tint")}
                     continue
-                preferred = saved.get("/".join(key))
-                if preferred in available and preferred not in used:
-                    slug = preferred
+                pref_slug, pref_tint = self._norm_assignment(saved.get(jkey))
+                if pref_slug in available and pref_slug not in used:
+                    slug = pref_slug
                 elif free:
                     slug = free.pop(0)
                 else:
                     slug = available[0]  # pool exhausted: allow duplicates
                 used.add(slug)
-                new_saved["/".join(key)] = slug
+                if pref_tint in TINT_ORDER and pref_tint not in used_tints:
+                    tint = pref_tint
+                else:
+                    avail_tints = [t for t in TINT_ORDER if t not in used_tints]
+                    tint = avail_tints[0] if avail_tints else \
+                        TINT_ORDER[len(self.windows) % len(TINT_ORDER)]  # cycle
+                used_tints.add(tint)
+                new_saved[jkey] = {"slug": slug, "tint": tint}
                 label = f"{key[0] or 'default'} · {row.get('tag', '')}"
-                self.create_record(key, slug, svg_by_slug[slug], label, row)
+                self.create_record(key, slug, svg_by_slug[slug], label, row, tint)
             self.save_assignments(new_saved)
             self.offline_pushed = False
             self.push_states()
@@ -241,7 +262,8 @@ class Desktop:
             return
         js = "petState(" + json.dumps(state) + ")"
         if not rec.get("init_sent"):
-            js = "petUpdate(" + json.dumps({"svg": rec["svg"], "label": rec["label"]}) \
+            js = "petUpdate(" + json.dumps({"svg": rec["svg"], "label": rec["label"],
+                                            "tint": rec.get("tint")}) \
                  + "," + json.dumps(state) + ")"
         try:
             rec["win"].evaluate_js(js)
