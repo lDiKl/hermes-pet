@@ -22,6 +22,10 @@ user-facing guide is the [installation README](/mnt/c/Users/dmytr/hermes-pet/REA
    and after the model call. `GET /sessions` additionally lists live
    conversations discovered from processes, profile databases, and
    terminal-sessions records ([presence.py](/home/dmytro/projects/hermes-pet/src/presence.py)).
+   A discovered id is listed only once its session row exists in the profile's
+   state.db: a freshly started CLI first mints a placeholder id (pre-gateway)
+   that is never persisted, and listing it would show a phantom pet that
+   vanishes when its lease row fails the liveness checks.
 3. The Windows vector pet
    ([webpet/host.py](/home/dmytro/projects/hermes-pet/src/webpet/host.py),
    pywebview + Qt WebEngine) polls `GET /sessions` about once per second and

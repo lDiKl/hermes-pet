@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import sqlite3
 from pathlib import Path
 import re
 
@@ -69,7 +70,32 @@ def live_sessions():
                     sessions.add((profile, sid))
         except (OSError, ValueError):
             continue
-    return sorted(sessions)
+    return sorted(key for key in sessions if _has_session_row(*key))
+
+
+def _has_session_row(profile, sid):
+    """True when *sid* is a persisted session row in *profile*'s state.db.
+
+    A freshly started CLI mints a placeholder session id (``<date>_<time>_<hex>``)
+    before the gateway attach, records it in the terminal crumb and the
+    active-session lease, and never persists it; the gateway-assigned id gets its
+    row at session.create — before the crumb is rewritten with it. Requiring the
+    row keeps the placeholder (and any other un-persisted id) out of the session
+    list instead of showing a phantom pet that later vanishes when its lease row
+    fails the process liveness checks.
+    """
+    path = profile_home(profile) / "state.db"
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=0.5)
+        try:
+            found = conn.execute(
+                "SELECT 1 FROM sessions WHERE id = ? LIMIT 1", (sid,)
+            ).fetchone() is not None
+        finally:
+            conn.close()
+        return found
+    except sqlite3.Error:
+        return True  # fail open: a database hiccup must not hide live conversations
 
 
 def profile_home(profile):
